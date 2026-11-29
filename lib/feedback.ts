@@ -6,6 +6,7 @@ import { DATA_DIR } from "./content";
 import { audit, db, tx } from "./db";
 import { sniffReceipt } from "./premium";
 import { UserError, contactOf, getUser, type UserRow } from "./users";
+import { SITE_URL } from "./site";
 
 /**
  * Тингловчиларнинг мурожаатлари: таклиф, талаб, шикоят, савол.
@@ -151,7 +152,7 @@ export function replyFeedback(id: number, text: string, by: { ip: string; actor:
       .then((m) =>
         m.sendToChat(
           u.tg_id!,
-          `💬 <b>Мурожаатингизга жавоб берилди</b>\n«${esc(f.subject)}»\n\n${esc(reply.slice(0, 1500))}\n\nБатафсил: https://sevinchim.uz/profil#murojaat`,
+          `💬 <b>Мурожаатингизга жавоб берилди</b>\n«${esc(f.subject)}»\n\n${esc(reply.slice(0, 1500))}\n\nБатафсил: ${SITE_URL}/profil#murojaat`,
         ),
       )
       .catch((e) => console.error("[feedback] telegram:", e));

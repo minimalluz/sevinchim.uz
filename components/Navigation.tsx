@@ -84,6 +84,11 @@ export function SiteHeader({ name }: { name: string }) {
   );
 }
 
+/** Мурожаатга янги жавоб бор — қизил нуқта */
+function UnreadDot() {
+  return <span className="absolute -right-0.5 -top-0.5 size-3 rounded-full border-2 border-bg bg-live" aria-hidden />;
+}
+
 /** Сарлавҳадаги «Менинг профилим»: кирган бўлса — исм бош ҳарфи */
 function ProfileButton({ active }: { active: boolean }) {
   const { user } = useUser();
@@ -95,21 +100,26 @@ function ProfileButton({ active }: { active: boolean }) {
         active ? "bg-white/10 text-ink" : "text-muted hover:text-ink"
       }`}
     >
-      {user ? (
-        <span className={`grid size-8 place-items-center rounded-full text-sm font-bold text-white ${user.premium ? "bg-gradient-to-br from-gold to-brand" : "bg-brand-gradient"}`} aria-hidden>
-          {user.name.trim()[0]?.toUpperCase()}
-        </span>
-      ) : (
-        <IconProfile width={22} height={22} />
-      )}
+      <span className="relative">
+        {user ? (
+          <span className={`grid size-8 place-items-center rounded-full text-sm font-bold text-white ${user.premium ? "bg-gradient-to-br from-gold to-brand" : "bg-brand-gradient"}`} aria-hidden>
+            {user.name.trim()[0]?.toUpperCase()}
+          </span>
+        ) : (
+          <IconProfile width={22} height={22} />
+        )}
+        {user?.unread ? <UnreadDot /> : null}
+      </span>
       <span className="hidden xl:inline">{user ? "Менинг профилим" : "Кириш"}</span>
       <span className="sr-only xl:hidden">Менинг профилим</span>
+      {user?.unread ? <span className="sr-only"> — {user.unread} та янги жавоб</span> : null}
     </Link>
   );
 }
 
 export function BottomTabBar() {
   const path = usePathname();
+  const { user } = useUser();
   return (
     <nav
       className="fixed inset-x-0 bottom-0 z-40 border-t border-white/5 bg-surface/95 backdrop-blur-xl md:hidden"
@@ -129,12 +139,14 @@ export function BottomTabBar() {
                   active ? "text-brand" : "text-muted"
                 }`}
               >
-                <span className={`grid h-7 w-11 place-items-center rounded-full transition ${active ? "bg-brand/15" : ""}`}>
+                <span className={`relative grid h-7 w-11 place-items-center rounded-full transition ${active ? "bg-brand/15" : ""}`}>
                   <Icon width={22} height={22} />
+                  {n.href === "/profil" && user?.unread ? <UnreadDot /> : null}
                 </span>
                 {/* Тор экранларда (375px дан кичик) — қисқа номлар */}
                 <span className="whitespace-nowrap max-[374px]:hidden">{n.label}</span>
                 <span className="whitespace-nowrap min-[375px]:hidden">{n.short}</span>
+                {n.href === "/profil" && user?.unread ? <span className="sr-only"> — {user.unread} та янги жавоб</span> : null}
               </Link>
             </li>
           );

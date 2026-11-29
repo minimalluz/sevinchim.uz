@@ -5,6 +5,7 @@ import { randomBytes } from "node:crypto";
 import { DATA_DIR } from "./content";
 import { audit, db, getSetting, setSetting, tx } from "./db";
 import { DAY_MS, UserError, createToken, getUser, isPremium, type UserRow } from "./users";
+import { SITE_URL } from "./site";
 
 /**
  * Premium обуна ва тўловлар.
@@ -347,7 +348,7 @@ export function expirySweep(now = Date.now()) {
     .all(now) as UserRow[];
   for (const u of due) {
     db().prepare("UPDATE users SET expiry_notice = ? WHERE id = ?").run(now, u.id);
-    void notifyUser(u, `⏳ <b>Premium обунангиз муддати тугади</b>\nАккаунтингиз FREE ҳолатига ўтди. Обунани узайтириш: https://sevinchim.uz/profil/premium`);
+    void notifyUser(u, `⏳ <b>Premium обунангиз муддати тугади</b>\nАккаунтингиз FREE ҳолатига ўтди. Обунани узайтириш: ${SITE_URL}/profil/premium`);
   }
   if (due.length) console.log(`[premium] муддати тугади: ${due.length} та обуна`);
   return due.length;

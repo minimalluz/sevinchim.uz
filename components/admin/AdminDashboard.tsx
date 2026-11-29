@@ -9,6 +9,7 @@ import { UPLOAD_CHUNK } from "@/lib/audio";
 import { PaymentsAdmin, PremiumAdmin, UsersAdmin } from "./MembersAdmin";
 import { ServerAdmin } from "./ServerAdmin";
 import { FeedbackAdmin } from "./FeedbackAdmin";
+import { adminCountsAction } from "@/app/admin/users-actions";
 import {
   addEpisode, autoRecAction, deleteEpisode, saveAutoScheduleAction, saveProgramNamesAction, setAutoRecAction, setRetentionAction, logout, publishEpisode, recordingStatusAction, saveAnnouncements, saveSchedule,
   saveStreams, startRecordingAction, stopRecordingAction, updateEpisode,
@@ -71,9 +72,22 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
 
-export function AdminDashboard({ content, pendingPayments = 0, newFeedback = 0 }: { content: SiteContent; pendingPayments?: number; newFeedback?: number }) {
+export function AdminDashboard({ content, pendingPayments: initialPayments = 0, newFeedback: initialFeedback = 0 }: { content: SiteContent; pendingPayments?: number; newFeedback?: number }) {
+  // Таблардаги рақамлар: амалдан кейин, таб алмашганда ва ҳар дақиқада янгиланади
+  // (масалан, тўлов Telegram ботдан тасдиқланса ҳам)
+  const [counts, setCounts] = useState({ payments: initialPayments, feedback: initialFeedback });
+  const refreshCounts = useCallback(() => {
+    adminCountsAction().then(setCounts).catch(() => undefined);
+  }, []);
+  useEffect(() => {
+    const id = setInterval(refreshCounts, 60_000);
+    return () => clearInterval(id);
+  }, [refreshCounts]);
+  const pendingPayments = counts.payments;
+  const newFeedback = counts.feedback;
   // Текширилмаган тўлов бўлса — панел шу бўлимдан очилади
-  const [tab, setTab] = useState<Tab>(pendingPayments > 0 ? "payments" : "archive");
+  const [tab, setTab] = useState<Tab>(initialPayments > 0 ? "payments" : "archive");
+  useEffect(() => refreshCounts(), [tab, refreshCounts]);
   return (
     <div className="py-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -116,8 +130,8 @@ export function AdminDashboard({ content, pendingPayments = 0, newFeedback = 0 }
         {tab === "fm90" && <Fm90Admin />}
         {tab === "telegram" && <TelegramAdmin />}
         {tab === "users" && <UsersAdmin />}
-        {tab === "payments" && <PaymentsAdmin />}
-        {tab === "feedback" && <FeedbackAdmin />}
+        {tab === "payments" && <PaymentsAdmin onCount={refreshCounts} />}
+        {tab === "feedback" && <FeedbackAdmin onChange={refreshCounts} />}
         {tab === "premium" && <PremiumAdmin />}
         {tab === "server" && <ServerAdmin />}
       </div>

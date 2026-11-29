@@ -197,3 +197,13 @@ export async function feedbackStatsAction() {
   await requireAdmin();
   return (await import("@/lib/feedback")).feedbackStats();
 }
+
+/* ---------- Таблардаги рақамлар (жонли) ---------- */
+
+export async function adminCountsAction() {
+  await requireAdmin();
+  const { db } = await import("@/lib/db");
+  const { openCount } = await import("@/lib/feedback");
+  const payments = Number((db().prepare("SELECT count(*) n FROM payments WHERE status = 'pending'").get() as { n: number }).n);
+  return { payments, feedback: openCount() };
+}

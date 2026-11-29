@@ -8,7 +8,7 @@ import { usePathname } from "next/navigation";
  * бир хил), шунинг учун бу маълумот /api/me дан алоҳида олинади.
  * Эслатма: бу фақат кўриниш учун; ҳуқуқ серверда (/api/audio) текширилади.
  */
-export type Me = { name: string; premium: boolean; premiumUntil: number | null } | null;
+export type Me = { name: string; premium: boolean; premiumUntil: number | null; unread?: number } | null;
 
 const Ctx = createContext<{ user: Me; ready: boolean; refresh: () => void }>({ user: null, ready: false, refresh: () => undefined });
 
