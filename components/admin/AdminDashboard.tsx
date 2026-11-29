@@ -9,7 +9,7 @@ import { UPLOAD_CHUNK } from "@/lib/audio";
 import { PaymentsAdmin, PremiumAdmin, UsersAdmin } from "./MembersAdmin";
 import { ServerAdmin } from "./ServerAdmin";
 import {
-  addEpisode, autoRecAction, deleteEpisode, saveAutoScheduleAction, setAutoRecAction, logout, publishEpisode, recordingStatusAction, saveAnnouncements, saveSchedule,
+  addEpisode, autoRecAction, deleteEpisode, saveAutoScheduleAction, setAutoRecAction, setRetentionAction, logout, publishEpisode, recordingStatusAction, saveAnnouncements, saveSchedule,
   saveStreams, startRecordingAction, stopRecordingAction, updateEpisode,
   telegramConnectAction, telegramDisconnectAction, telegramInfoAction, telegramLinkCodeAction, telegramRemoveAdminAction,
   fm90DeleteAction, fm90InfoAction, fm90SaveSettingsAction, fm90StartAction, fm90StatusAction, fm90StopAction,
@@ -267,6 +267,10 @@ function AutoRecToggle({ channel, canRecord, info, reload }: {
   useEffect(() => {
     if (info?.schedule && !sched) setSched({ days: [...info.schedule.days], ranges: info.schedule.ranges.map((r) => ({ ...r })) });
   }, [info, sched]);
+  const [keep, setKeep] = useState<number | null>(null);
+  useEffect(() => {
+    if (info && keep === null) setKeep(info.retentionDays);
+  }, [info, keep]);
   const setRange = (i: number, patch: Partial<{ start: string; end: string }>) =>
     sched && setSched({ ...sched, ranges: sched.ranges.map((r, j) => (j === i ? { ...r, ...patch } : r)) });
 
@@ -359,6 +363,18 @@ function AutoRecToggle({ channel, canRecord, info, reload }: {
             )}
             <button className={btnPrimary} disabled={busy} onClick={() => void run(() => saveAutoScheduleAction(channel, sched))}>Сақлаш</button>
           </div>
+        </div>
+      )}
+      {channel === "sevinchim" && keep !== null && (
+        <div className="mt-4 flex flex-wrap items-end gap-3 border-t border-white/8 pt-4">
+          <Field label="Эски ёзувларни ўчириш (кун, 0 — ўчирилмайди)">
+            <input type="number" min={0} max={3650} className={`${input} w-32`} value={keep} onChange={(e) => setKeep(Number(e.target.value))} />
+          </Field>
+          <button className={btnGhost} disabled={busy} onClick={() => void run(() => setRetentionAction(keep))}>Сақлаш</button>
+          <p className="basis-full text-xs text-muted">
+            Фақат жадвал бўйича автоматик ёзилган PREMIUM ёзувлар ўчади (диск тўлмаслиги учун). Қўлда юкланган ва «Архив»га ўтказилган
+            дастурларга тегилмайди.
+          </p>
         </div>
       )}
       {msg && (

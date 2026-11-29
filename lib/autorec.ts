@@ -59,7 +59,13 @@ type Chan = {
   closedOcc?: string;
 };
 
-type State = { v?: number; sevinchim: Chan; fm90: Chan; fm90Schedule: AutoSchedule; sevinchimSchedule: AutoSchedule };
+type State = {
+  v?: number; sevinchim: Chan; fm90: Chan; fm90Schedule: AutoSchedule; sevinchimSchedule: AutoSchedule;
+  /** Автоматик ёзувлар неча кундан кейин ўчади (0 — ўчирилмайди) */
+  retentionDays: number;
+};
+
+export const DEFAULT_RETENTION = 90;
 
 const DEFAULT_FM90: AutoSchedule = { days: [1, 2, 3, 4, 5], ranges: [{ start: "07:00", end: "10:00" }] };
 /** «Эхо долины» (102.7 FM): Душанба–Шанба, кундузги ва кечки эфир — PREMIUM саҳифаси учун */
@@ -94,6 +100,7 @@ async function load(): Promise<State> {
     fm90Schedule: normSchedule(raw.fm90Schedule, DEFAULT_FM90),
     // v3: Ду–Ша, 13:00–14:00 ва 19:00–22:00 (олдинги «ҳар куни 19–22» ўрнига)
     sevinchimSchedule: (raw.v ?? 1) < 3 ? DEFAULT_EVENING : normSchedule(raw.sevinchimSchedule, DEFAULT_EVENING),
+    retentionDays: Number.isInteger(raw.retentionDays) ? raw.retentionDays! : DEFAULT_RETENTION,
   };
 }
 
@@ -305,6 +312,8 @@ export type AutoRecInfo = {
   /** Ҳозирги автомат эфир қачон тугайди */
   occEnd: number | null;
   schedule?: AutoSchedule;
+  /** Автоматик ёзувлар неча кундан кейин ўчади (0 — ўчирилмайди) */
+  retentionDays: number;
 };
 
 /** «бугун 19:00», «эртага 07:00», «Пайшанба 19:00» */
@@ -328,6 +337,7 @@ export async function getAutoRec(id: ChannelId, now = Date.now()): Promise<AutoR
     segEnd: owned ? ch.segEnd ?? null : null,
     occEnd: cur?.endsAt ?? null,
     schedule: id === "fm90" ? s.fm90Schedule : s.sevinchimSchedule,
+    retentionDays: s.retentionDays,
   };
 }
 
@@ -336,6 +346,16 @@ export async function setAutoRec(id: ChannelId, enabled: boolean) {
   s[id].enabled = enabled;
   await save(s);
   if (enabled) void tick();
+}
+
+export async function getRetention() {
+  return (await load()).retentionDays;
+}
+
+export async function setRetention(days: number) {
+  const s = await load();
+  s.retentionDays = days;
+  await save(s);
 }
 
 export async function setSchedule(id: ChannelId, v: AutoSchedule) {

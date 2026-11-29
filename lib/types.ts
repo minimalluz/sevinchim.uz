@@ -68,6 +68,8 @@ export type Episode = {
   access?: "premium";
   /** false — Premium обуначилар ҳам юклаб ололмайди (стандарт: рухсат) */
   download?: boolean;
+  /** Жадвал бўйича автоматик ёзилган (эски ёзувларни ўчириш шулардан ташқарига чиқмайди) */
+  auto?: boolean;
 };
 
 export type GalleryItem = {

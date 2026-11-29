@@ -413,6 +413,7 @@ const ACTIONS: Record<string, string> = {
   "settings.premium": "Premium созламалари",
   "user.admin.grant": "Админ мақоми берилди",
   "user.admin.revoke": "Админ мақоми олинди",
+  "recordings.purge": "Эски автоматик ёзувлар ўчирилди",
 };
 
 export function PremiumAdmin() {
@@ -547,7 +548,7 @@ export function PremiumAdmin() {
                 <span>
                   <b>{ACTIONS[a.action] ?? a.action}</b>
                   {a.target ? <span className="text-muted"> • #{a.target}</span> : null}
-                  <span className="text-muted"> • {a.actor.startsWith("telegram:") ? "Telegram" : a.actor.startsWith("user:") ? `Админ #${a.actor.slice(5)}` : "Панел (умумий парол)"}</span>
+                  <span className="text-muted"> • {a.actor.startsWith("telegram:") ? "Telegram" : a.actor.startsWith("user:") ? `Админ #${a.actor.slice(5)}` : a.actor === "system" ? "Тизим (автоматик)" : "Панел (умумий парол)"}</span>
                 </span>
                 <span className="text-xs text-muted tabular-nums">{dt(a.at)}{a.ip ? ` • ${a.ip}` : ""}</span>
               </li>

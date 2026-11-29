@@ -15,6 +15,9 @@ export async function register() {
       try {
         const { expirySweep } = await import("./lib/premium");
         expirySweep();
+        // 90 кундан эски автоматик ёзувлар (созламаси админ-панелда)
+        const { purgeOldRecordings } = await import("./lib/retention");
+        await purgeOldRecordings();
       } catch (e) {
         console.error("[premium] sweep:", e);
       }

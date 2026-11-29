@@ -398,7 +398,7 @@ const sevinchim = new Recorder({
       // Жадвал бўйича ёзув дарҳол чоп этилади, қўлда бошланган — қоралама.
       c.episodes.unshift({
         id, title, rubric: s.label, date, duration, description: note ?? "", audio: `/api/audio/${name}`,
-        access: "premium", ...(s.publish ? {} : { draft: true }),
+        access: "premium", ...(s.publish ? { auto: true } : { draft: true }),
       });
       if (!c.rubrics.includes(s.label)) c.rubrics.push(s.label);
     });

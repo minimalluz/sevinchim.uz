@@ -324,6 +324,22 @@ export async function setAutoRecAction(channel: recorder.ChannelId, enabled: boo
   }
 }
 
+export async function setRetentionAction(days: number): Promise<ActionResult> {
+  try {
+    await requireAdmin();
+    const d = Math.round(Number(days));
+    if (!(Number.isInteger(d) && d >= 0 && d <= 3650)) throw new Error("Кунлар сони 0–3650 (0 — ўчирилмайди)");
+    if (d > 0 && d < 7) throw new Error("Камида 7 кун бўлсин (тасодифан ҳамма ёзувни ўчириб юбормаслик учун)");
+    await autorec.setRetention(d);
+    // Янги муддат бўйича дарҳол текширамиз
+    const { purgeOldRecordings } = await import("@/lib/retention");
+    const n = await purgeOldRecordings();
+    return { ok: true, message: d ? `Сақланди: ${d} кундан эски ёзувлар ўзи ўчади${n ? ` (ҳозир ${n} та ўчирилди)` : ""}` : "Сақланди: эски ёзувлар ўчирилмайди" };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Хатолик" };
+  }
+}
+
 export async function saveAutoScheduleAction(
   channel: recorder.ChannelId,
   v: { days: number[]; ranges: { start: string; end: string }[] },
