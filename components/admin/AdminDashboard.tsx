@@ -8,6 +8,7 @@ import type { RecordingStatus } from "@/lib/recorder";
 import { UPLOAD_CHUNK } from "@/lib/audio";
 import { PaymentsAdmin, PremiumAdmin, UsersAdmin } from "./MembersAdmin";
 import { ServerAdmin } from "./ServerAdmin";
+import { FeedbackAdmin } from "./FeedbackAdmin";
 import {
   addEpisode, autoRecAction, deleteEpisode, saveAutoScheduleAction, saveProgramNamesAction, setAutoRecAction, setRetentionAction, logout, publishEpisode, recordingStatusAction, saveAnnouncements, saveSchedule,
   saveStreams, startRecordingAction, stopRecordingAction, updateEpisode,
@@ -64,12 +65,13 @@ const TABS = [
   { id: "telegram", label: "Telegram" },
   { id: "users", label: "Фойдаланувчилар" },
   { id: "payments", label: "Тўловлар" },
+  { id: "feedback", label: "Мурожаатлар" },
   { id: "premium", label: "Premium" },
   { id: "server", label: "Сервер" },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
 
-export function AdminDashboard({ content, pendingPayments = 0 }: { content: SiteContent; pendingPayments?: number }) {
+export function AdminDashboard({ content, pendingPayments = 0, newFeedback = 0 }: { content: SiteContent; pendingPayments?: number; newFeedback?: number }) {
   // Текширилмаган тўлов бўлса — панел шу бўлимдан очилади
   const [tab, setTab] = useState<Tab>(pendingPayments > 0 ? "payments" : "archive");
   return (
@@ -92,6 +94,9 @@ export function AdminDashboard({ content, pendingPayments = 0 }: { content: Site
             {t.id === "payments" && pendingPayments > 0 && (
               <span className="ml-2 rounded-full bg-live px-2 py-0.5 text-xs font-bold text-white">{pendingPayments}</span>
             )}
+            {t.id === "feedback" && newFeedback > 0 && (
+              <span className="ml-2 rounded-full bg-live px-2 py-0.5 text-xs font-bold text-white">{newFeedback}</span>
+            )}
           </button>
         ))}
       </div>
@@ -112,6 +117,7 @@ export function AdminDashboard({ content, pendingPayments = 0 }: { content: Site
         {tab === "telegram" && <TelegramAdmin />}
         {tab === "users" && <UsersAdmin />}
         {tab === "payments" && <PaymentsAdmin />}
+        {tab === "feedback" && <FeedbackAdmin />}
         {tab === "premium" && <PremiumAdmin />}
         {tab === "server" && <ServerAdmin />}
       </div>

@@ -104,6 +104,27 @@ const MIGRATIONS: string[] = [
   DROP TABLE users;
   ALTER TABLE users_new RENAME TO users;
   `,
+  // 4: тингловчиларнинг мурожаатлари (таклиф, талаб, шикоят, савол)
+  `
+  CREATE TABLE feedback (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    body TEXT NOT NULL,
+    attachment TEXT,
+    attachment_type TEXT,
+    status TEXT NOT NULL DEFAULT 'new',
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    reply TEXT,
+    replied_at INTEGER,
+    replied_by TEXT,
+    user_seen INTEGER NOT NULL DEFAULT 1
+  );
+  CREATE INDEX feedback_user ON feedback(user_id);
+  CREATE INDEX feedback_status ON feedback(status);
+  `,
 ];
 
 function open(): DB {

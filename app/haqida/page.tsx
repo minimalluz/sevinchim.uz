@@ -148,6 +148,17 @@ export default async function AboutPage() {
         </section>
       )}
 
+      {/* Тингловчилар билан алоқа */}
+      <section className="mt-14 flex flex-wrap items-center justify-between gap-4 rounded-[var(--radius-card)] border border-brand/30 bg-brand/10 p-6">
+        <div>
+          <h2 className="font-display text-lg font-bold md:text-xl">Таклиф, талаб ёки шикоятингиз борми?</h2>
+          <p className="mt-1 text-sm text-muted">«Менинг профилим» орқали ёзинг — ҳар бир мурожаатга жавоб берамиз.</p>
+        </div>
+        <Link href="/profil#murojaat" className="inline-flex min-h-12 items-center rounded-full bg-brand-gradient px-6 font-semibold text-white">
+          Мурожаат юбориш
+        </Link>
+      </section>
+
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
     </>
   );

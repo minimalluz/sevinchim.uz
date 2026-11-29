@@ -5,6 +5,7 @@ import { Cabinet } from "@/components/profile/Cabinet";
 import { contactOf, currentUser, toPublic } from "@/lib/users";
 import { userPayments } from "@/lib/premium";
 import { botUsername } from "@/lib/telegram";
+import { markSeen, userFeedback } from "@/lib/feedback";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +33,11 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
     );
   }
 
+  // Янги жавоблар бир марта ажратиб кўрсатилади, кейин «кўрилди» бўлади
+  const feedback = userFeedback(user.id);
+  const newReplies = feedback.filter((f) => f.user_seen === 0).map((f) => f.id);
+  if (newReplies.length) markSeen(user.id);
+
   return (
     <>
       <PageHeader eyebrow="Менинг профилим" title="Шахсий кабинет" />
@@ -41,6 +47,8 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         payments={userPayments(user.id)}
         botReady={Boolean(await botUsername())}
         restored={q.tiklandi === "1"}
+        feedback={feedback}
+        newReplies={newReplies}
       />
     </>
   );

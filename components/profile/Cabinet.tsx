@@ -8,6 +8,8 @@ import {
 } from "@/app/profil/actions";
 import type { PublicUser } from "@/lib/users";
 import type { PaymentView } from "@/lib/premium";
+import type { FeedbackView } from "@/lib/feedback";
+import { Feedback } from "./Feedback";
 import { IconCrown } from "../icons";
 import { Badge, Field, FormMessage, PasswordInput, btnGhost, btnPrimary, card, fmtDateTime, fmtSum, inputCls, leftLabel } from "./ui";
 
@@ -17,7 +19,9 @@ const STATUS: Record<PaymentView["status"], { label: string; cls: string }> = {
   rejected: { label: "Рад этилган", cls: "bg-live/15 text-live" },
 };
 
-export function Cabinet({ user, phone, payments, botReady, restored }: {
+export function Cabinet({ user, phone, payments, botReady, restored, feedback, newReplies }: {
+  feedback: FeedbackView[];
+  newReplies: number[];
   user: PublicUser;
   phone: string;
   payments: PaymentView[];
@@ -71,6 +75,8 @@ export function Cabinet({ user, phone, payments, botReady, restored }: {
           {open === "edit" && <EditForm user={user} />}
           {open === "password" && <PasswordForm />}
         </section>
+
+        <Feedback items={feedback} newReplies={newReplies} />
 
         {/* Тўловлар тарихи */}
         <section className={card} aria-labelledby="pay-h">

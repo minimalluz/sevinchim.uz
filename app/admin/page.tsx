@@ -29,5 +29,6 @@ export default async function AdminPage() {
 
   const content = await getContent();
   const pending = Number((db().prepare("SELECT count(*) n FROM payments WHERE status = 'pending'").get() as { n: number }).n);
-  return <AdminDashboard content={content} pendingPayments={pending} />;
+  const { openCount } = await import("@/lib/feedback");
+  return <AdminDashboard content={content} pendingPayments={pending} newFeedback={openCount()} />;
 }

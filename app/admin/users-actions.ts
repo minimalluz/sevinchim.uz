@@ -176,3 +176,24 @@ export async function saveHostingAction(h: import("@/lib/hosting").Hosting) {
     saveHosting(h, b);
   }, "Сақланди — FM Радио саҳифасида кўринади");
 }
+
+/* ---------- Мурожаатлар ---------- */
+
+export async function listFeedbackAction(status: string, kind: string, page: number) {
+  await requireAdmin();
+  const fb = await import("@/lib/feedback");
+  return fb.listFeedback(String(status), String(kind), Math.max(1, Math.floor(Number(page) || 1)));
+}
+
+export async function replyFeedbackAction(id: number, text: string) {
+  return run(async (b) => (await import("@/lib/feedback")).replyFeedback(Number(id), String(text ?? ""), b), "Жавоб юборилди");
+}
+
+export async function feedbackStatusAction(id: number, status: string) {
+  return run(async (b) => (await import("@/lib/feedback")).setFeedbackStatus(Number(id), status as import("@/lib/feedback").Status, b), "Ҳолат ўзгартирилди");
+}
+
+export async function feedbackStatsAction() {
+  await requireAdmin();
+  return (await import("@/lib/feedback")).feedbackStats();
+}
