@@ -256,6 +256,12 @@ export async function notifyRecordingFinished(r: recorder.FinishResult) {
     if (fits) await sendAudioToAdmins(r.path, r.file, `FM 90.8 • ${formatTime(r.duration)}`);
     return;
   }
+  if (r.published) {
+    await notifyAdmins(
+      `✅ <b>Ёзув PREMIUM саҳифасига чиқди</b>\n${esc(r.title)}\nДавомийлиги: ${formatTime(r.duration)}${warn}\n${SITE_URL}/premium`,
+    );
+    return;
+  }
   await notifyAdmins(
     `✅ <b>Ёзув сақланди</b>\n${esc(r.title)}\nДавомийлиги: ${formatTime(r.duration)}${warn}` +
       `\n\nҚоралама сифатида архивда турибди. Тинглаб кўриш: ${SITE_URL}/admin`,

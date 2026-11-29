@@ -9,7 +9,7 @@ import { UPLOAD_CHUNK } from "@/lib/audio";
 import { PaymentsAdmin, PremiumAdmin, UsersAdmin } from "./MembersAdmin";
 import { ServerAdmin } from "./ServerAdmin";
 import {
-  addEpisode, autoRecAction, deleteEpisode, saveFm90ScheduleAction, setAutoRecAction, logout, publishEpisode, recordingStatusAction, saveAnnouncements, saveSchedule,
+  addEpisode, autoRecAction, deleteEpisode, saveAutoScheduleAction, setAutoRecAction, logout, publishEpisode, recordingStatusAction, saveAnnouncements, saveSchedule,
   saveStreams, startRecordingAction, stopRecordingAction, updateEpisode,
   telegramConnectAction, telegramDisconnectAction, telegramInfoAction, telegramLinkCodeAction, telegramRemoveAdminAction,
   fm90DeleteAction, fm90InfoAction, fm90SaveSettingsAction, fm90StartAction, fm90StatusAction, fm90StopAction,
@@ -293,12 +293,11 @@ function AutoRecToggle({ channel, canRecord, info, reload }: {
         <span>
           <span className="font-semibold">Жадвал бўйича автоматик ёзиш</span>
           <span className="mt-1 block text-sm text-muted">
+            Пастда белгиланган кунлар ва вақтда ўзи ёзилади. Ёзув <b className="text-ink">соатма-соат</b> бўлинади: соат бошида
+            бошланади, соат охирида тугайди (масалан, 19:00–22:00 — 3 та файл).{" "}
             {channel === "sevinchim"
-              ? <>«Эфир жадвали»да <b className="text-ink">ўз дастури</b> белгиланган ҳар бир эфир ўзи ёзилади. </>
-              : <>Пастда белгиланган кунлар ва вақтда ўзи ёзилади. </>}
-            Ёзув <b className="text-ink">соатма-соат</b> бўлинади: соат бошида бошланади, соат охирида тугайди
-            (масалан, 3 соатлик дастур — 3 та файл).{" "}
-            {channel === "sevinchim" ? "Ҳар бир соат архивга алоҳида қоралама бўлиб тушади." : "Ҳар бир соат FM90 папкасига алоҳида файл бўлиб тушади."}{" "}
+              ? <>Ҳар бир соат <b className="text-ink">дарҳол PREMIUM саҳифасига</b> чиқади — фақат PREMIUM обуначилар тинглайди. Номи «Эфир жадвали»даги шу соатдаги дастурдан олинади.</>
+              : "Ҳар бир соат FM90 папкасига алоҳида файл бўлиб тушади."}{" "}
             Эфир пайтида тўхтатсангиз, шу эфирнинг қолган соатлари ёзилмайди.
           </span>
           {info.enabled && info.next && (
@@ -308,13 +307,13 @@ function AutoRecToggle({ channel, canRecord, info, reload }: {
           )}
           {info.enabled && !info.next && (
             <span className="mt-2 block text-sm text-gold">
-              {channel === "sevinchim" ? "Жадвалда «ўз дастури» белгиланган эфир йўқ." : "Ёзиш кунлари танланмаган."}
+              Ёзиш кунлари танланмаган.
             </span>
           )}
         </span>
       </label>
 
-      {channel === "fm90" && sched && (
+      {sched && (
         <div className="mt-4 grid gap-3 border-t border-white/8 pt-4">
           <div className="flex flex-wrap gap-2" role="group" aria-label="Ёзиш кунлари">
             {days.map((d) => {
@@ -335,7 +334,7 @@ function AutoRecToggle({ channel, canRecord, info, reload }: {
           <div className="flex flex-wrap items-end gap-3">
             <Field label="Бошланиши"><input type="time" className={input} value={sched.start} onChange={(e) => setSched({ ...sched, start: e.target.value })} /></Field>
             <Field label="Тугаши"><input type="time" className={input} value={sched.end} onChange={(e) => setSched({ ...sched, end: e.target.value })} /></Field>
-            <button className={btnPrimary} disabled={busy} onClick={() => void run(() => saveFm90ScheduleAction(sched))}>Сақлаш</button>
+            <button className={btnPrimary} disabled={busy} onClick={() => void run(() => saveAutoScheduleAction(channel, sched))}>Сақлаш</button>
           </div>
         </div>
       )}

@@ -324,7 +324,7 @@ export async function setAutoRecAction(channel: recorder.ChannelId, enabled: boo
   }
 }
 
-export async function saveFm90ScheduleAction(v: { days: number[]; start: string; end: string }): Promise<ActionResult> {
+export async function saveAutoScheduleAction(channel: recorder.ChannelId, v: { days: number[]; start: string; end: string }): Promise<ActionResult> {
   try {
     await requireAdmin();
     const days = [...new Set((Array.isArray(v?.days) ? v.days : []).map(Number))]
@@ -334,7 +334,7 @@ export async function saveFm90ScheduleAction(v: { days: number[]; start: string;
     const end = str(v?.end, 5);
     if (!isTime(start) || !isTime(end)) throw new Error("Вақтни ЧЧ:ДД кўринишида киритинг");
     if (start === end) throw new Error("Бошланиш ва тугаш вақти бир хил бўлмасин");
-    await autorec.setFm90Schedule({ days, start, end });
+    await autorec.setSchedule(channel === "fm90" ? "fm90" : "sevinchim", { days, start, end });
     return { ok: true, message: "Жадвал сақланди" };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Хатолик" };

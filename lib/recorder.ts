@@ -41,6 +41,8 @@ type State = {
   parts: string[];
   /** Жадвал бўйича ёзувда соат оралиғи, масалан «19:00–20:00» */
   part?: string;
+  /** true — қоралама эмас, дарҳол PREMIUM саҳифасида чоп этилади */
+  publish?: boolean;
 };
 
 type Runtime = {
@@ -75,7 +77,7 @@ export type RecordingStatus = {
 
 /** Ёзув тугагач Telegram'га юбориладиган натижа */
 export type FinishResult =
-  | { channel: "sevinchim"; ok: true; id: string; title: string; duration: number; note?: string }
+  | { channel: "sevinchim"; ok: true; id: string; title: string; duration: number; note?: string; published?: boolean }
   | { channel: "fm90"; ok: true; file: string; path: string; size: number; duration: number; note?: string }
   | { channel: ChannelId; ok: false; error: string };
 
@@ -280,7 +282,7 @@ class Recorder {
     await this.finalize("Ёзиш сервер қайта ишга тушгани сабабли эрта тўхтаган.");
   }
 
-  async start(label: string, opts: { maxSeconds?: number; part?: string } = {}) {
+  async start(label: string, opts: { maxSeconds?: number; part?: string; publish?: boolean } = {}) {
     const { rt, cfg } = this;
     await this.recover();
     if (rt.state || rt.finalizing) throw new Error("Ёзиш аллақачон кетяпти");
@@ -299,6 +301,7 @@ class Recorder {
       source: src.url,
       parts: [],
       part: opts.part,
+      publish: opts.publish,
     };
     rt.stopping = false;
     rt.reconnects = 0;
@@ -391,11 +394,15 @@ const sevinchim = new Recorder({
     const id = "e" + Date.now().toString(36) + randomBytes(2).toString("hex");
     const title = `${s.label}${s.part ? ` (${s.part})` : ""} — ${formatDate(date)}`;
     await updateContent((c) => {
-      // Эфирдан ёзилгани — PREMIUM саҳифаси учун (админ «Архив»га ўтказиши мумкин)
-      c.episodes.unshift({ id, title, rubric: s.label, date, duration, description: note ?? "", audio: `/api/audio/${name}`, draft: true, access: "premium" });
+      // Эфирдан ёзилгани — PREMIUM саҳифаси учун (админ «Архив»га ўтказиши мумкин).
+      // Жадвал бўйича ёзув дарҳол чоп этилади, қўлда бошланган — қоралама.
+      c.episodes.unshift({
+        id, title, rubric: s.label, date, duration, description: note ?? "", audio: `/api/audio/${name}`,
+        access: "premium", ...(s.publish ? {} : { draft: true }),
+      });
       if (!c.rubrics.includes(s.label)) c.rubrics.push(s.label);
     });
-    return { channel: "sevinchim", ok: true, id, title, duration, note };
+    return { channel: "sevinchim", ok: true, id, title, duration, note, published: Boolean(s.publish) };
   },
 });
 
@@ -447,7 +454,7 @@ export async function stopFm90() {
 
 /** Жадвал бўйича автоматик ёзиш учун (lib/autorec.ts) */
 export const channels: Record<ChannelId, {
-  start(label: string, opts: { maxSeconds: number; part: string }): Promise<void>;
+  start(label: string, opts: { maxSeconds: number; part: string; publish?: boolean }): Promise<void>;
   stop(): Promise<void>;
   status(): Promise<RecordingStatus>;
 }> = {
