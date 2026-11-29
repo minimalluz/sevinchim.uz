@@ -7,6 +7,7 @@ import { ArchiveBrowser } from "@/components/Archive";
 import { IconCrown } from "@/components/icons";
 import { currentUser, isPremium } from "@/lib/users";
 import { isAdmin } from "@/lib/auth";
+import { getRetention } from "@/lib/autorec";
 
 // Нарх ва муддат админ-панелдан ўзгаради — ҳар доим янги қиймат
 export const dynamic = "force-dynamic";
@@ -33,6 +34,8 @@ export default async function PremiumLanding() {
   const premium = isPremium(user);
   const admin = !premium && (await isAdmin());
   const canSee = premium || admin;
+  // Ёзувлар неча кун сақланади (админ-панелда ўзгаради; 0 — ўчирилмайди)
+  const keepDays = await getRetention();
 
   const rows: [string, React.ReactNode, React.ReactNode][] = [
     ["Жонли эфирни тинглаш", yes, yes],
@@ -122,6 +125,20 @@ export default async function PremiumLanding() {
           PREMIUM обуна сайтнинг домен ва сервер харажатларини қоплашга, унинг узлуксиз ва барқарор ишлашига ёрдам беради. Жонли эфир ва
           архивдаги дастурлар ҳамма учун бепул қолади.
         </p>
+      </section>
+
+      {/* Эслатма: 90 кунлик ёзувлар */}
+      <section className="mt-8 flex gap-4 rounded-[var(--radius-card)] border border-brand/40 bg-brand/10 p-5 md:p-6" aria-label="Эслатма">
+        <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-brand-gradient text-2xl" aria-hidden>🎧</span>
+        <div>
+          <p className="font-display text-lg font-bold md:text-xl">Эслатма</p>
+          <p className="mt-1 leading-relaxed md:text-lg">
+            PREMIUM обуначилар учун{" "}
+            <b className="text-gold">{keepDays > 0 ? `сўнгги ${keepDays} кунлик` : "барча"} ёзиб олинган дастурлар</b> мавжуд. Уларни{" "}
+            <b>хоҳлаган вақтингизда</b> тинглашингиз ва юклаб олишингиз мумкин — эфир вақтини кутиш шарт эмас.
+          </p>
+          <p className="mt-2 text-sm text-muted">Дастурлар ҳар куни, эфирдан кейин ўзи қўшилиб боради.</p>
+        </div>
       </section>
 
       {/* Ичида нима бор (номлари, рўйхатсиз) */}
