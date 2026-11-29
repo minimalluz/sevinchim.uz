@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconArchive, IconHome, IconImage, IconProfile, IconRadio, IconUser, Equalizer } from "./icons";
+import { IconArchive, IconCrown, IconHome, IconProfile, IconRadio, IconUser, Equalizer } from "./icons";
 import { useUser } from "./UserProvider";
 import { usePlayer } from "./player/PlayerProvider";
 import { useSiteData } from "./SiteData";
@@ -13,7 +13,7 @@ export const NAV = [
   { href: "/fm-radio", label: "FM Радио", short: "Радио", icon: IconRadio },
   { href: "/arxiv", label: "Архив", short: "Архив", icon: IconArchive },
   { href: "/haqida", label: "Мен ҳақимда", short: "Ҳақида", icon: IconUser },
-  { href: "/media", label: "Медиа", short: "Медиа", icon: IconImage },
+  { href: "/premium", label: "PREMIUM", short: "PREMIUM", icon: IconCrown },
 ];
 
 /** «Менинг профилим» — пастки менюда олтинчи банд */

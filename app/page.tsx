@@ -94,7 +94,7 @@ export default async function HomePage() {
       {/* Анонслар */}
       {announcements.length > 0 && (
         <section className="mt-12">
-          <SectionTitle href="/media" linkLabel="Медиа">Анонслар</SectionTitle>
+          <SectionTitle href="/haqida#anons" linkLabel="Барчаси">Анонслар</SectionTitle>
           <div className="no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto px-4 md:mx-0 md:grid md:grid-cols-3 md:px-0">
             {announcements.slice(0, 3).map((a) => (
               <article key={a.id} className="w-[80%] shrink-0 snap-start rounded-[var(--radius-card)] border border-white/5 bg-surface p-5 md:w-auto">

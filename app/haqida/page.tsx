@@ -5,6 +5,8 @@ import { getContent } from "@/lib/content";
 import { PageHeader, SectionTitle } from "@/components/ui";
 import { IconExternal, IconMic } from "@/components/icons";
 import { SITE_URL } from "@/lib/site";
+import { formatDate } from "@/lib/format";
+import { Gallery } from "@/components/Gallery";
 
 export const revalidate = 3600;
 
@@ -18,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function AboutPage() {
-  const { profile } = await getContent();
+  const { profile, gallery, announcements } = await getContent();
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Person",
@@ -122,6 +124,29 @@ export default async function AboutPage() {
           ))}
         </div>
       </section>
+
+      {/* Медиа (аввал алоҳида /media саҳифаси эди) */}
+      {announcements.length > 0 && (
+        <section id="anons" className="mt-14 scroll-mt-20" aria-labelledby="ann">
+          <SectionTitle><span id="ann">Дастурлар анонси</span></SectionTitle>
+          <ol className="grid gap-3 md:grid-cols-3">
+            {announcements.map((a) => (
+              <li key={a.id} className="rounded-[var(--radius-card)] border border-white/5 bg-surface p-5">
+                <time dateTime={a.date} className="text-xs font-semibold text-gold">{formatDate(a.date)}</time>
+                <h3 className="mt-2 font-semibold leading-snug">{a.title}</h3>
+                <p className="mt-2 text-sm text-muted">{a.text}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      {gallery.length > 0 && (
+        <section id="media" className="mt-14 scroll-mt-20" aria-labelledby="gal">
+          <SectionTitle><span id="gal">Фото ва видео</span></SectionTitle>
+          <Gallery items={gallery} />
+        </section>
+      )}
 
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
     </>

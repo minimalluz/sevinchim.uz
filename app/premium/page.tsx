@@ -5,12 +5,14 @@ import { getPremiumSettings, formatSum } from "@/lib/premium";
 import { PremiumCta } from "@/components/PremiumCta";
 import { ArchiveBrowser } from "@/components/Archive";
 import { IconCrown } from "@/components/icons";
+import { currentUser, isPremium } from "@/lib/users";
+import { isAdmin } from "@/lib/auth";
 
 // Нарх ва муддат админ-панелдан ўзгаради — ҳар доим янги қиймат
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "PREMIUM обуна",
+  title: "PREMIUM",
   description: "Sevinchim.uz PREMIUM: барча дастурларни тинглаш ва юклаб олиш, сайтни қўллаб-қувватлаш.",
   alternates: { canonical: "/premium" },
 };
@@ -25,6 +27,12 @@ export default async function PremiumLanding() {
   const premiumCount = episodes.length;
   const usedRubrics = rubrics.filter((r) => episodes.some((e) => e.rubric === r));
   const payReady = Boolean(st.cardNumber);
+
+  // Ёзувлар рўйхати фақат PREMIUM обуначи (ва админ)га юборилади — бошқаларга умуман берилмайди
+  const user = await currentUser();
+  const premium = isPremium(user);
+  const admin = !premium && (await isAdmin());
+  const canSee = premium || admin;
 
   const rows: [string, React.ReactNode, React.ReactNode][] = [
     ["Жонли эфирни тинглаш", yes, yes],
@@ -50,6 +58,35 @@ export default async function PremiumLanding() {
     ["Юклаб олинган дастурлардан қандай фойдаланса бўлади?", "Шахсий тинглаш учун ва манба (sevinchim.uz) кўрсатилган ҳолда улашиш мумкин. Тижорат мақсадида фойдаланиш тақиқланади — батафсил «Фойдаланиш шартлари»да."],
   ];
 
+  const until = user?.premium_until ? new Date(user.premium_until + 5 * 3600e3) : null;
+  const p2 = (n: number) => String(n).padStart(2, "0");
+  const untilText = until ? `${p2(until.getUTCDate())}.${p2(until.getUTCMonth() + 1)}.${until.getUTCFullYear()}` : "";
+
+  /* ---------- PREMIUM обуначи: дастурлар биринчи ўринда ---------- */
+  if (canSee) {
+    return (
+      <div className="pb-10">
+        <header className="pt-6 pb-6 md:pt-10">
+          <p className="flex items-center gap-2 text-sm font-bold tracking-wider text-gold"><IconCrown width={18} height={18} /> PREMIUM</p>
+          <h1 className="mt-2 font-display text-3xl font-extrabold leading-tight md:text-5xl">PREMIUM дастурлар</h1>
+          <p className="mt-3 max-w-2xl text-muted md:text-lg">
+            «{profile.station}» ({profile.frequency}) эфиридан ёзиб олинган дастурлар. Тингланг ва юклаб олинг.
+          </p>
+          {premium ? (
+            <p className="mt-3 text-sm font-semibold text-gold">
+              ★ Обунангиз {untilText} гача фаол. Сайтни қўллаб-қувватлаганингиз учун катта раҳмат!{" "}
+              <Link href="/profil/premium" className="underline underline-offset-2">Узайтириш</Link>
+            </p>
+          ) : (
+            <p className="mt-3 rounded-2xl bg-gold/10 px-4 py-2 text-sm text-gold">Сиз бу рўйхатни администратор сифатида кўряпсиз.</p>
+          )}
+        </header>
+        <ArchiveBrowser episodes={episodes} rubrics={usedRubrics} emptyText="PREMIUM дастурлар тез орада қўшилади." />
+      </div>
+    );
+  }
+
+  /* ---------- Меҳмон ва оддий фойдаланувчи: тавсия ---------- */
   return (
     <div className="pb-10">
       {/* Бош қисм */}
@@ -60,8 +97,8 @@ export default async function PremiumLanding() {
             <p className="flex items-center gap-2 text-sm font-bold tracking-wider text-gold"><IconCrown width={18} height={18} /> PREMIUM</p>
             <h1 className="mt-3 font-display text-3xl font-extrabold leading-tight md:text-5xl">«{profile.station}» эфиридан дастурлар</h1>
             <p className="mt-4 max-w-xl text-muted md:text-lg">
-              {profile.frequency} тўлқинидаги эфирлардан ёзиб олинган дастурларни исталган вақтда тингланг ва юклаб олинг. Обунангиз
-              сайтнинг домен ва сервер харажатларини қоплашга, унинг узлуксиз ишлашига ёрдам беради.
+              {profile.frequency} тўлқинидаги эфирлардан ёзиб олинган дастурлар PREMIUM обуначилар учун очиқ. Обуна бўлиб, уларни исталган
+              вақтда тингланг ва юклаб олинг.
             </p>
             <PremiumCta ready={payReady} className="mt-7" />
           </div>
@@ -69,20 +106,41 @@ export default async function PremiumLanding() {
             <p className="font-display text-4xl font-extrabold md:text-5xl">{formatSum(st.price).replace(" сўм", "")}</p>
             <p className="mt-1 font-semibold">сўм</p>
             <p className="mt-2 text-sm text-muted">{st.days} кунлик обуна</p>
-            {premiumCount > 0 && <p className="mt-3 text-xs font-semibold text-gold">{premiumCount} та Premium дастур</p>}
           </div>
         </div>
       </section>
 
-      {/* PREMIUM дастурлар (архивдан алоҳида) */}
-      <section className="mt-12" aria-labelledby="list-h">
-        <h2 id="list-h" className="font-display text-xl font-bold md:text-2xl">PREMIUM дастурлар</h2>
-        <p className="mt-1 mb-4 text-sm text-muted">
-          {profile.frequency} эфиридан ёзиб олинган. Тинглаш ва юклаб олиш — PREMIUM обуначилар учун.{" "}
-          <Link href="/arxiv" className="font-semibold text-ink underline underline-offset-2">Архив дастурлари</Link> эса ҳамма учун очиқ.
+      {/* Обуна ихтиёрий — катта ҳарфларда */}
+      <section className="mt-8 rounded-[var(--radius-card)] border-2 border-gold/60 bg-gold/10 px-6 py-8 text-center md:px-10" aria-label="Муҳим эслатма">
+        <p className="font-display text-xl font-extrabold uppercase leading-snug tracking-wide text-gold md:text-3xl">
+          Бу саҳифага обуна бўлиш мажбурий эмас — фақат тавсия этилади!
         </p>
-        <ArchiveBrowser episodes={episodes} rubrics={usedRubrics} emptyText="PREMIUM дастурлар тез орада қўшилади." />
+        <p className="mt-4 font-display text-lg font-extrabold uppercase leading-snug tracking-wide md:text-2xl">
+          Сайт ривожи учун ўз ҳимматингизни қўшинг!
+        </p>
+        <p className="mx-auto mt-4 max-w-2xl text-muted">
+          PREMIUM обуна сайтнинг домен ва сервер харажатларини қоплашга, унинг узлуксиз ва барқарор ишлашига ёрдам беради. Жонли эфир ва
+          архивдаги дастурлар ҳамма учун бепул қолади.
+        </p>
       </section>
+
+      {/* Ичида нима бор (номлари, рўйхатсиз) */}
+      {premiumCount > 0 && (
+        <section className="mt-12" aria-labelledby="inside-h">
+          <h2 id="inside-h" className="font-display text-xl font-bold md:text-2xl">PREMIUM ичида</h2>
+          <p className="mt-1 text-muted">Ҳозир <b className="text-ink">{premiumCount} та</b> ёзув бор. Ҳар куни янгилари қўшилади.</p>
+          {usedRubrics.length > 0 && (
+            <ul className="mt-4 flex flex-wrap gap-2">
+              {usedRubrics.map((r) => (
+                <li key={r} className="inline-flex items-center gap-2 rounded-full border border-gold/30 bg-surface px-4 py-2 text-sm font-semibold">
+                  <IconCrown width={14} height={14} className="text-gold" /> {r}
+                  <span className="text-xs text-muted">{episodes.filter((e) => e.rubric === r).length}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       {/* FREE / PREMIUM */}
       <section className="mt-12" aria-labelledby="cmp-h">
@@ -112,7 +170,7 @@ export default async function PremiumLanding() {
 
       {/* Қандай сотиб олинади */}
       <section className="mt-12" aria-labelledby="how-h">
-        <h2 id="how-h" className="font-display text-xl font-bold md:text-2xl">Қандай сотиб олинади</h2>
+        <h2 id="how-h" className="font-display text-xl font-bold md:text-2xl">Қандай обуна бўлинади</h2>
         <ol className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {steps.map(([t, d], i) => (
             <li key={t} className="rounded-[var(--radius-card)] border border-white/8 bg-surface p-5">
@@ -147,7 +205,7 @@ export default async function PremiumLanding() {
       {/* Пастки чақириқ */}
       <section className="mt-12 rounded-[var(--radius-card)] border border-gold/30 bg-gradient-to-r from-gold/10 to-brand/10 p-6 text-center md:p-10">
         <h2 className="font-display text-2xl font-extrabold">Қўллаб-қувватлаганингиз учун катта раҳмат!</h2>
-        <p className="mx-auto mt-2 max-w-xl text-muted">PREMIUM сотиб олиш ихтиёрий. Сайтдан бепул фойдаланиш имконияти ҳам сақланиб қолади.</p>
+        <p className="mx-auto mt-2 max-w-xl font-semibold uppercase tracking-wide text-gold">Обуна мажбурий эмас — фақат тавсия этилади</p>
         <div className="mt-6 flex justify-center"><PremiumCta ready={payReady} /></div>
       </section>
     </div>

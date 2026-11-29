@@ -3,10 +3,10 @@
  * - Саҳифалар: аввал тармоқдан, интернет бўлмаса — кэшдан
  * - Радио оқими ва аудиолар (Range сўровлари) кэшланмайди
  */
-const VERSION = "sv-v2";
+const VERSION = "sv-v3";
 const STATIC = `${VERSION}-static`;
 const PAGES = `${VERSION}-pages`;
-const SHELL = ["/", "/fm-radio", "/arxiv", "/haqida", "/media", "/icons/icon.svg", "/icons/icon-192.png"];
+const SHELL = ["/", "/fm-radio", "/arxiv", "/haqida", "/icons/icon.svg", "/icons/icon-192.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -28,7 +28,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // радио оқими ва ташқи манбалар
   // Шахсий саҳифалар кэшланмайди (умумий қурилмада бошқа одам кўрмасин)
-  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/admin") || url.pathname.startsWith("/profil")) return;
+  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/admin") || url.pathname.startsWith("/profil") || url.pathname.startsWith("/premium")) return;
 
   // Next.js статик файллари, шрифтлар, иконкалар: кэш биринчи
   if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/") || url.pathname.startsWith("/_next/image")) {
