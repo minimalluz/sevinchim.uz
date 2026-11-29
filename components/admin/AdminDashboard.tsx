@@ -263,10 +263,12 @@ function AutoRecToggle({ channel, canRecord, info, reload }: {
 }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<ActionResult | null>(null);
-  const [sched, setSched] = useState<{ days: number[]; start: string; end: string } | null>(null);
+  const [sched, setSched] = useState<{ days: number[]; ranges: { start: string; end: string }[] } | null>(null);
   useEffect(() => {
-    if (info?.schedule && !sched) setSched({ ...info.schedule, days: [...info.schedule.days] });
+    if (info?.schedule && !sched) setSched({ days: [...info.schedule.days], ranges: info.schedule.ranges.map((r) => ({ ...r })) });
   }, [info, sched]);
+  const setRange = (i: number, patch: Partial<{ start: string; end: string }>) =>
+    sched && setSched({ ...sched, ranges: sched.ranges.map((r, j) => (j === i ? { ...r, ...patch } : r)) });
 
   const run = async (fn: () => Promise<ActionResult>) => {
     setBusy(true);
@@ -294,7 +296,7 @@ function AutoRecToggle({ channel, canRecord, info, reload }: {
           <span className="font-semibold">Жадвал бўйича автоматик ёзиш</span>
           <span className="mt-1 block text-sm text-muted">
             Пастда белгиланган кунлар ва вақтда ўзи ёзилади. Ёзув <b className="text-ink">соатма-соат</b> бўлинади: соат бошида
-            бошланади, соат охирида тугайди (масалан, 19:00–22:00 — 3 та файл).{" "}
+            бошланади, соат охирида тугайди (масалан, 19:00–22:00 — 3 та файл). Бир кунда бир нечта вақт оралиғи бўлиши мумкин.{" "}
             {channel === "sevinchim"
               ? <>Ҳар бир соат <b className="text-ink">дарҳол PREMIUM саҳифасига</b> чиқади — фақат PREMIUM обуначилар тинглайди. Номи «Эфир жадвали»даги шу соатдаги дастурдан олинади.</>
               : "Ҳар бир соат FM90 папкасига алоҳида файл бўлиб тушади."}{" "}
@@ -302,7 +304,7 @@ function AutoRecToggle({ channel, canRecord, info, reload }: {
           </span>
           {info.enabled && info.next && (
             <span className="mt-2 block text-sm font-semibold text-mint">
-              Кейинги ёзув: {channel === "sevinchim" && <>«{info.next.title}», </>}{info.next.label}–{clock(info.next.endsAt)}
+              Кейинги ёзув: {info.next.label}–{clock(info.next.endsAt)}
             </span>
           )}
           {info.enabled && !info.next && (
@@ -331,9 +333,30 @@ function AutoRecToggle({ channel, canRecord, info, reload }: {
               );
             })}
           </div>
-          <div className="flex flex-wrap items-end gap-3">
-            <Field label="Бошланиши"><input type="time" className={input} value={sched.start} onChange={(e) => setSched({ ...sched, start: e.target.value })} /></Field>
-            <Field label="Тугаши"><input type="time" className={input} value={sched.end} onChange={(e) => setSched({ ...sched, end: e.target.value })} /></Field>
+          <div className="grid gap-2" role="group" aria-label="Вақт оралиқлари">
+            {sched.ranges.map((r, i) => (
+              <div key={i} className="flex flex-wrap items-end gap-3">
+                <Field label={`${i + 1}-оралиқ: бошланиши`}><input type="time" className={input} value={r.start} onChange={(e) => setRange(i, { start: e.target.value })} /></Field>
+                <Field label="тугаши"><input type="time" className={input} value={r.end} onChange={(e) => setRange(i, { end: e.target.value })} /></Field>
+                {sched.ranges.length > 1 && (
+                  <button
+                    type="button"
+                    className={btnDanger}
+                    aria-label={`${i + 1}-оралиқни ўчириш`}
+                    onClick={() => setSched({ ...sched, ranges: sched.ranges.filter((_, j) => j !== i) })}
+                  >
+                    Ўчириш
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-3">
+            {sched.ranges.length < 6 && (
+              <button type="button" className={btnGhost} onClick={() => setSched({ ...sched, ranges: [...sched.ranges, { start: "", end: "" }] })}>
+                + Вақт оралиғи
+              </button>
+            )}
             <button className={btnPrimary} disabled={busy} onClick={() => void run(() => saveAutoScheduleAction(channel, sched))}>Сақлаш</button>
           </div>
         </div>

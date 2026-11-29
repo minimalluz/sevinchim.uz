@@ -324,17 +324,29 @@ export async function setAutoRecAction(channel: recorder.ChannelId, enabled: boo
   }
 }
 
-export async function saveAutoScheduleAction(channel: recorder.ChannelId, v: { days: number[]; start: string; end: string }): Promise<ActionResult> {
+export async function saveAutoScheduleAction(
+  channel: recorder.ChannelId,
+  v: { days: number[]; ranges: { start: string; end: string }[] },
+): Promise<ActionResult> {
   try {
     await requireAdmin();
     const days = [...new Set((Array.isArray(v?.days) ? v.days : []).map(Number))]
       .filter((d) => Number.isInteger(d) && d >= 1 && d <= 7)
       .sort() as Weekday[];
-    const start = str(v?.start, 5);
-    const end = str(v?.end, 5);
-    if (!isTime(start) || !isTime(end)) throw new Error("Вақтни ЧЧ:ДД кўринишида киритинг");
-    if (start === end) throw new Error("Бошланиш ва тугаш вақти бир хил бўлмасин");
-    await autorec.setSchedule(channel === "fm90" ? "fm90" : "sevinchim", { days, start, end });
+    const list = (Array.isArray(v?.ranges) ? v.ranges : []).slice(0, 6).map((r) => ({ start: str(r?.start, 5), end: str(r?.end, 5) }));
+    if (list.length === 0) throw new Error("Камида битта вақт оралиғини киритинг");
+    const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+    for (const r of list) {
+      if (!isTime(r.start) || !isTime(r.end)) throw new Error("Вақтни ЧЧ:ДД кўринишида киритинг");
+      if (r.start === r.end) throw new Error("Бошланиш ва тугаш вақти бир хил бўлмасин");
+    }
+    // Оралиқлар бир-бирига тўғри келмасин (ярим тундан ўтмайдиганлари учун)
+    const sorted = [...list].sort((a, b) => toMin(a.start) - toMin(b.start));
+    for (let i = 1; i < sorted.length; i++) {
+      const prevEnd = toMin(sorted[i - 1].end) <= toMin(sorted[i - 1].start) ? 1440 : toMin(sorted[i - 1].end);
+      if (toMin(sorted[i].start) < prevEnd) throw new Error(`Вақт оралиқлари устма-уст тушяпти: ${sorted[i - 1].start}–${sorted[i - 1].end} ва ${sorted[i].start}–${sorted[i].end}`);
+    }
+    await autorec.setSchedule(channel === "fm90" ? "fm90" : "sevinchim", { days, ranges: sorted });
     return { ok: true, message: "Жадвал сақланди" };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Хатолик" };

@@ -42,9 +42,11 @@ const FILE = path.join(DATA_DIR, "autorec.json");
 /** Эфир ойнаси очиқ — автоматик янгилаш сайтни қайта ишга туширмасин (deploy/auto-update.sh) */
 const BUSY_FILE = path.join(DATA_DIR, "autorec-busy");
 
-export type Fm90Schedule = { days: Weekday[]; start: string; end: string };
-/** Каналнинг ёзиш жадвали (иккала канал учун бир хил шакл) */
-export type AutoSchedule = Fm90Schedule;
+/** Каналнинг ёзиш жадвали: танланган кунларда бир ёки бир нечта вақт оралиғи */
+export type TimeRange = { start: string; end: string };
+export type AutoSchedule = { days: Weekday[]; ranges: TimeRange[] };
+/** @deprecated эски ном */
+export type Fm90Schedule = AutoSchedule;
 
 type Chan = {
   enabled: boolean;
@@ -59,11 +61,23 @@ type Chan = {
 
 type State = { v?: number; sevinchim: Chan; fm90: Chan; fm90Schedule: AutoSchedule; sevinchimSchedule: AutoSchedule };
 
-const DEFAULT_FM90: AutoSchedule = { days: [1, 2, 3, 4, 5], start: "07:00", end: "10:00" };
-/** «Эхо долины» (102.7 FM) кечки эфири — ҳар куни, PREMIUM саҳифаси учун */
-const DEFAULT_EVENING: AutoSchedule = { days: [1, 2, 3, 4, 5, 6, 7], start: "19:00", end: "22:00" };
+const DEFAULT_FM90: AutoSchedule = { days: [1, 2, 3, 4, 5], ranges: [{ start: "07:00", end: "10:00" }] };
+/** «Эхо долины» (102.7 FM): Душанба–Шанба, кундузги ва кечки эфир — PREMIUM саҳифаси учун */
+const DEFAULT_EVENING: AutoSchedule = {
+  days: [1, 2, 3, 4, 5, 6],
+  ranges: [{ start: "13:00", end: "14:00" }, { start: "19:00", end: "22:00" }],
+};
+
+/** Эски шакл ({days, start, end}) → янги ({days, ranges}) */
+function normSchedule(raw: unknown, def: AutoSchedule): AutoSchedule {
+  const r = (raw ?? {}) as Partial<AutoSchedule> & Partial<TimeRange>;
+  const days = Array.isArray(r.days) ? r.days : def.days;
+  if (Array.isArray(r.ranges)) return { days, ranges: r.ranges };
+  if (r.start && r.end) return { days, ranges: [{ start: r.start, end: r.end }] };
+  return { days, ranges: def.ranges };
+}
 /** Жадвалда дастур номи бўлмаса — шу ном билан сақланади */
-const EVENING_TITLE = "Кечки эфир";
+const EVENING_TITLE = "Эфир ёзуви";
 
 async function load(): Promise<State> {
   let raw: Partial<State> & { enabled?: boolean } = {};
@@ -74,11 +88,12 @@ async function load(): Promise<State> {
   // v2: Севинч каналини ҳар кунги кечки ёзишга ўтказиш (бир марта ёқилади)
   if ((raw.v ?? 1) < 2) sevinchim.enabled = true;
   return {
-    v: 2,
+    v: 3,
     sevinchim,
     fm90: raw.fm90 ?? { enabled: true },
-    fm90Schedule: { ...DEFAULT_FM90, ...raw.fm90Schedule },
-    sevinchimSchedule: { ...DEFAULT_EVENING, ...raw.sevinchimSchedule },
+    fm90Schedule: normSchedule(raw.fm90Schedule, DEFAULT_FM90),
+    // v3: Ду–Ша, 13:00–14:00 ва 19:00–22:00 (олдинги «ҳар куни 19–22» ўрнига)
+    sevinchimSchedule: (raw.v ?? 1) < 3 ? DEFAULT_EVENING : normSchedule(raw.sevinchimSchedule, DEFAULT_EVENING),
   };
 }
 
@@ -102,11 +117,15 @@ const clock = (ms: number) => new Date(ms + TZ).toISOString().slice(11, 16);
 const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 async function slotsOf(id: ChannelId, s: State): Promise<Slot[]> {
-  const { days, start, end } = id === "fm90" ? s.fm90Schedule : s.sevinchimSchedule;
-  return days.map((day) => ({ id: `${id === "fm90" ? "fm90" : "ev"}-${day}`, day, start, end, title: id === "fm90" ? "FM 90.8" : EVENING_TITLE }));
+  const { days, ranges } = id === "fm90" ? s.fm90Schedule : s.sevinchimSchedule;
+  const prefix = id === "fm90" ? "fm90" : "ev";
+  // Калит вақтга боғланган: оралиқлар тартиби ўзгарса ҳам ҳолат адашмайди
+  return days.flatMap((day) =>
+    ranges.map((r) => ({ id: `${prefix}-${day}-${r.start.replace(":", "")}`, day, start: r.start, end: r.end, title: id === "fm90" ? "FM 90.8" : EVENING_TITLE })),
+  );
 }
 
-/** Шу соатда эфирда қайси дастур: «Эфир жадвали»дан (бўлмаса — «Кечки эфир») */
+/** Шу соатда эфирда қайси дастур: «Эфир жадвали»дан (бўлмаса — «Эфир ёзуви») */
 async function programAt(ms: number) {
   const content = await getContent();
   return onAir(content.schedule, new Date(ms + 60e3)).current?.title || EVENING_TITLE;
@@ -285,7 +304,7 @@ export type AutoRecInfo = {
   segEnd: number | null;
   /** Ҳозирги автомат эфир қачон тугайди */
   occEnd: number | null;
-  schedule?: Fm90Schedule;
+  schedule?: AutoSchedule;
 };
 
 /** «бугун 19:00», «эртага 07:00», «Пайшанба 19:00» */
