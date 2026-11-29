@@ -121,6 +121,14 @@ export async function serverStatus(): Promise<ServerStatus> {
   if (update.fetchError) warnings.push("Сервер GitHub'га уланолмаяпти — янгиланишлар келмайди.");
   if (update.checkedAt && now - update.checkedAt > 30 * 60e3) warnings.push("Автоматик янгилаш 30 дақиқадан бери текширмаган — таймер ўчган бўлиши мумкин.");
   if (crt && crt.validTo - now < 14 * 86400e3) warnings.push("HTTPS сертификати 14 кундан кам вақтда тугайди.");
+  try {
+    const { getHosting } = await import("./hosting");
+    const h = getHosting();
+    if (h.paidUntil) {
+      const left = Math.floor((Date.parse(h.paidUntil + "T23:59:59+05:00") - now) / 86400e3);
+      if (left < 7) warnings.push(left < 0 ? "Сервер тўлови муддати ўтган! Ҳостингга тўлов қилинг." : `Сервер тўловига ${left} кун қолди (${h.paidUntil}).`);
+    }
+  } catch {}
 
   return {
     now,

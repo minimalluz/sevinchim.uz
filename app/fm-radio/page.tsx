@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getContent } from "@/lib/content";
 import { LivePlayerHero, NowOnAirCard, ScheduleGrid } from "@/components/Radio";
 import { PageHeader, SectionTitle } from "@/components/ui";
+import { ServerTransparency } from "@/components/ServerTransparency";
 
 export const revalidate = 3600;
 
@@ -36,6 +37,7 @@ export default async function FmRadioPage() {
           </section>
         </div>
       </div>
+      <ServerTransparency />
     </>
   );
 }

@@ -402,6 +402,10 @@ const sevinchim = new Recorder({
       });
       if (!c.rubrics.includes(s.label)) c.rubrics.push(s.label);
     });
+    if (s.publish) {
+      // Очиқ статистика учун жами ҳисоб (FM Радио саҳифаси)
+      await import("./hosting").then((m) => m.countRecording(duration)).catch((e) => console.error("[hosting]", e));
+    }
     return { channel: "sevinchim", ok: true, id, title, duration, note, published: Boolean(s.publish) };
   },
 });

@@ -411,6 +411,7 @@ const ACTIONS: Record<string, string> = {
   "user.premium.extend": "Premium узайтирилди",
   "user.reset_link": "Пароль тиклаш ҳаволаси",
   "settings.premium": "Premium созламалари",
+  "settings.hosting": "Ҳостинг маълумотлари",
   "user.admin.grant": "Админ мақоми берилди",
   "user.admin.revoke": "Админ мақоми олинди",
   "recordings.purge": "Эски автоматик ёзувлар ўчирилди",

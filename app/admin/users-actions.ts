@@ -161,3 +161,18 @@ export async function serverStatusAction() {
     ],
   };
 }
+
+/* ---------- Ҳостинг (FM Радио саҳифасида очиқ кўрсатилади) ---------- */
+
+export async function getHostingAction() {
+  await requireAdmin();
+  const { getHosting } = await import("@/lib/hosting");
+  return getHosting();
+}
+
+export async function saveHostingAction(h: import("@/lib/hosting").Hosting) {
+  return run(async (b) => {
+    const { saveHosting } = await import("@/lib/hosting");
+    saveHosting(h, b);
+  }, "Сақланди — FM Радио саҳифасида кўринади");
+}
