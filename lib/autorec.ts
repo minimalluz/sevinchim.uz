@@ -63,9 +63,16 @@ type State = {
   v?: number; sevinchim: Chan; fm90: Chan; fm90Schedule: AutoSchedule; sevinchimSchedule: AutoSchedule;
   /** Автоматик ёзувлар неча кундан кейин ўчади (0 — ўчирилмайди) */
   retentionDays: number;
+  /** Соатлик ёзувлар номи: «ЧЧ:ДД» (соат боши) → дастур номи. Ёзувлар шу ном бўйича гуруҳланади */
+  programNames: Record<string, string>;
 };
 
 export const DEFAULT_RETENTION = 90;
+const DEFAULT_NAMES: Record<string, string> = {
+  "19:00": "FM дастур",
+  "20:00": "Бахти Қўнғироқ",
+  "21:00": "Салом Мактуб",
+};
 
 const DEFAULT_FM90: AutoSchedule = { days: [1, 2, 3, 4, 5], ranges: [{ start: "07:00", end: "10:00" }] };
 /** «Эхо долины» (102.7 FM): Душанба–Шанба, кундузги ва кечки эфир — PREMIUM саҳифаси учун */
@@ -94,13 +101,15 @@ async function load(): Promise<State> {
   // v2: Севинч каналини ҳар кунги кечки ёзишга ўтказиш (бир марта ёқилади)
   if ((raw.v ?? 1) < 2) sevinchim.enabled = true;
   return {
-    v: 3,
+    v: 4,
     sevinchim,
     fm90: raw.fm90 ?? { enabled: true },
     fm90Schedule: normSchedule(raw.fm90Schedule, DEFAULT_FM90),
     // v3: Ду–Ша, 13:00–14:00 ва 19:00–22:00 (олдинги «ҳар куни 19–22» ўрнига)
     sevinchimSchedule: (raw.v ?? 1) < 3 ? DEFAULT_EVENING : normSchedule(raw.sevinchimSchedule, DEFAULT_EVENING),
     retentionDays: Number.isInteger(raw.retentionDays) ? raw.retentionDays! : DEFAULT_RETENTION,
+    // v4: кечки соатларнинг номлари
+    programNames: (raw.v ?? 1) < 4 ? { ...DEFAULT_NAMES, ...raw.programNames } : { ...raw.programNames },
   };
 }
 
@@ -133,7 +142,13 @@ async function slotsOf(id: ChannelId, s: State): Promise<Slot[]> {
 }
 
 /** Шу соатда эфирда қайси дастур: «Эфир жадвали»дан (бўлмаса — «Эфир ёзуви») */
-async function programAt(ms: number) {
+/**
+ * Соатлик ёзув номи (рукн): аввал админ белгилаган соат номи, бўлмаса —
+ * «Эфир жадвали»даги шу соатдаги дастур, у ҳам бўлмаса — «Эфир ёзуви».
+ */
+async function programAt(ms: number, names: Record<string, string>) {
+  const own = names[clock(ms)]?.trim();
+  if (own) return own;
   const content = await getContent();
   return onAir(content.schedule, new Date(ms + 60e3)).current?.title || EVENING_TITLE;
 }
@@ -229,7 +244,7 @@ async function tickChannel(id: ChannelId, s: State, now: number): Promise<number
   ch.segEnd = seg.end;
   try {
     // Севинч канали: рукн — шу соатдаги дастур номи; ёзув дарҳол PREMIUM саҳифасига чиқади
-    const label = id === "sevinchim" ? await programAt(seg.start) : occ.slot.title;
+    const label = id === "sevinchim" ? await programAt(seg.start, s.programNames) : occ.slot.title;
     await rec.start(label, { maxSeconds: (seg.end - Date.now()) / 1000, part: seg.part, publish: id === "sevinchim" });
     await save(s);
     console.log(`[autorec] ${id} ${seg.key}: ${resumed ? "давом эттирилди" : "бошланди"} (${seg.part})`);
@@ -314,6 +329,7 @@ export type AutoRecInfo = {
   schedule?: AutoSchedule;
   /** Автоматик ёзувлар неча кундан кейин ўчади (0 — ўчирилмайди) */
   retentionDays: number;
+  programNames: Record<string, string>;
 };
 
 /** «бугун 19:00», «эртага 07:00», «Пайшанба 19:00» */
@@ -338,6 +354,7 @@ export async function getAutoRec(id: ChannelId, now = Date.now()): Promise<AutoR
     occEnd: cur?.endsAt ?? null,
     schedule: id === "fm90" ? s.fm90Schedule : s.sevinchimSchedule,
     retentionDays: s.retentionDays,
+    programNames: s.programNames,
   };
 }
 
@@ -346,6 +363,12 @@ export async function setAutoRec(id: ChannelId, enabled: boolean) {
   s[id].enabled = enabled;
   await save(s);
   if (enabled) void tick();
+}
+
+export async function setProgramNames(names: Record<string, string>) {
+  const s = await load();
+  s.programNames = names;
+  await save(s);
 }
 
 export async function getRetention() {

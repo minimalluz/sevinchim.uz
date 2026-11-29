@@ -9,7 +9,7 @@ import { UPLOAD_CHUNK } from "@/lib/audio";
 import { PaymentsAdmin, PremiumAdmin, UsersAdmin } from "./MembersAdmin";
 import { ServerAdmin } from "./ServerAdmin";
 import {
-  addEpisode, autoRecAction, deleteEpisode, saveAutoScheduleAction, setAutoRecAction, setRetentionAction, logout, publishEpisode, recordingStatusAction, saveAnnouncements, saveSchedule,
+  addEpisode, autoRecAction, deleteEpisode, saveAutoScheduleAction, saveProgramNamesAction, setAutoRecAction, setRetentionAction, logout, publishEpisode, recordingStatusAction, saveAnnouncements, saveSchedule,
   saveStreams, startRecordingAction, stopRecordingAction, updateEpisode,
   telegramConnectAction, telegramDisconnectAction, telegramInfoAction, telegramLinkCodeAction, telegramRemoveAdminAction,
   fm90DeleteAction, fm90InfoAction, fm90SaveSettingsAction, fm90StartAction, fm90StatusAction, fm90StopAction,
@@ -254,6 +254,25 @@ function useAutoRec(channel: "sevinchim" | "fm90", dep: unknown) {
   return [info, reload] as const;
 }
 
+/** Вақт оралиқларидан соатлик бўлаклар: 19:00–22:00 → 19–20, 20–21, 21–22 */
+function hoursOf(ranges: { start: string; end: string }[]) {
+  const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+  const fmt = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+  const out: { start: string; end: string }[] = [];
+  for (const r of ranges) {
+    if (!/^\d{2}:\d{2}$/.test(r.start) || !/^\d{2}:\d{2}$/.test(r.end)) continue;
+    const a = toMin(r.start);
+    let b = toMin(r.end);
+    if (b <= a) b += 1440;
+    for (let t = a; t < b && out.length < 48; ) {
+      const next = Math.min(b, (Math.floor(t / 60) + 1) * 60);
+      out.push({ start: fmt(t), end: fmt(next) });
+      t = next;
+    }
+  }
+  return out;
+}
+
 /** Жадвал бўйича автоматик ёзиш — ёқиш/ўчириш (FM90 учун кун ва вақт ҳам) */
 function AutoRecToggle({ channel, canRecord, info, reload }: {
   channel: "sevinchim" | "fm90";
@@ -267,6 +286,10 @@ function AutoRecToggle({ channel, canRecord, info, reload }: {
   useEffect(() => {
     if (info?.schedule && !sched) setSched({ days: [...info.schedule.days], ranges: info.schedule.ranges.map((r) => ({ ...r })) });
   }, [info, sched]);
+  const [names, setNames] = useState<Record<string, string> | null>(null);
+  useEffect(() => {
+    if (info && names === null) setNames({ ...info.programNames });
+  }, [info, names]);
   const [keep, setKeep] = useState<number | null>(null);
   useEffect(() => {
     if (info && keep === null) setKeep(info.retentionDays);
@@ -302,7 +325,7 @@ function AutoRecToggle({ channel, canRecord, info, reload }: {
             Пастда белгиланган кунлар ва вақтда ўзи ёзилади. Ёзув <b className="text-ink">соатма-соат</b> бўлинади: соат бошида
             бошланади, соат охирида тугайди (масалан, 19:00–22:00 — 3 та файл). Бир кунда бир нечта вақт оралиғи бўлиши мумкин.{" "}
             {channel === "sevinchim"
-              ? <>Ҳар бир соат <b className="text-ink">дарҳол PREMIUM саҳифасига</b> чиқади — фақат PREMIUM обуначилар тинглайди. Номи «Эфир жадвали»даги шу соатдаги дастурдан олинади.</>
+              ? <>Ҳар бир соат <b className="text-ink">дарҳол PREMIUM саҳифасига</b> чиқади — фақат PREMIUM обуначилар тинглайди. Номи пастдаги «Ҳар бир соатдаги дастур номи»дан олинади.</>
               : "Ҳар бир соат FM90 папкасига алоҳида файл бўлиб тушади."}{" "}
             Эфир пайтида тўхтатсангиз, шу эфирнинг қолган соатлари ёзилмайди.
           </span>
@@ -362,6 +385,33 @@ function AutoRecToggle({ channel, canRecord, info, reload }: {
               </button>
             )}
             <button className={btnPrimary} disabled={busy} onClick={() => void run(() => saveAutoScheduleAction(channel, sched))}>Сақлаш</button>
+          </div>
+        </div>
+      )}
+      {channel === "sevinchim" && sched && names && (
+        <div className="mt-4 grid gap-3 border-t border-white/8 pt-4">
+          <div>
+            <p className="text-sm font-semibold">Ҳар бир соатдаги дастур номи</p>
+            <p className="text-xs text-muted">
+              Ёзувлар шу ном билан сақланади ва PREMIUM саҳифасида шу ном бўйича гуруҳланади. Бўш қолса — «Эфир жадвали»даги дастур номи
+              ёки «Эфир ёзуви».
+            </p>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {hoursOf(sched.ranges).map((h) => (
+              <Field key={h.start} label={`${h.start}–${h.end}`}>
+                <input
+                  className={input}
+                  value={names[h.start] ?? ""}
+                  maxLength={80}
+                  placeholder="Дастур номи"
+                  onChange={(e) => setNames({ ...names, [h.start]: e.target.value })}
+                />
+              </Field>
+            ))}
+          </div>
+          <div>
+            <button className={btnGhost} disabled={busy} onClick={() => void run(() => saveProgramNamesAction(names))}>Номларни сақлаш</button>
           </div>
         </div>
       )}

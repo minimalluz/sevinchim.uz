@@ -324,6 +324,27 @@ export async function setAutoRecAction(channel: recorder.ChannelId, enabled: boo
   }
 }
 
+/** Соатлик ёзувлар номи: { "19:00": "FM дастур", … } */
+export async function saveProgramNamesAction(names: Record<string, string>): Promise<ActionResult> {
+  try {
+    await requireAdmin();
+    const clean: Record<string, string> = {};
+    for (const [k, v] of Object.entries(names ?? {}).slice(0, 48)) {
+      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(k)) continue;
+      const name = str(v, 80);
+      if (name) clean[k] = name;
+    }
+    await autorec.setProgramNames(clean);
+    // Янги ном рукнлар рўйхатида ҳам бўлсин (саралаш тугмалари учун)
+    await updateContent((c) => {
+      for (const n of Object.values(clean)) if (!c.rubrics.includes(n)) c.rubrics.push(n);
+    });
+    return { ok: true, message: "Дастур номлари сақланди — кейинги ёзувлардан бошлаб ишлатилади" };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Хатолик" };
+  }
+}
+
 export async function setRetentionAction(days: number): Promise<ActionResult> {
   try {
     await requireAdmin();
