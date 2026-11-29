@@ -21,7 +21,8 @@ export const DAY_MS = 86400e3;
 export type UserRow = {
   id: number;
   name: string;
-  phone: string;
+  /** Телефон ёки логиндан камида биттаси бор */
+  phone: string | null;
   login: string | null;
   email: string | null;
   pass: string;
@@ -40,7 +41,7 @@ export type UserRow = {
 export type PublicUser = {
   id: number;
   name: string;
-  phone: string;
+  phone: string | null;
   login: string | null;
   email: string | null;
   createdAt: number;
@@ -85,9 +86,15 @@ export function normalizePhone(raw: string): string | null {
   return null;
 }
 
-export function formatPhone(p: string) {
+export function formatPhone(p: string | null | undefined) {
+  if (!p) return "";
   const m = /^\+998(\d{2})(\d{3})(\d{2})(\d{2})$/.exec(p);
   return m ? `+998 ${m[1]} ${m[2]}-${m[3]}-${m[4]}` : p;
+}
+
+/** Фойдаланувчини таниш учун: телефон, бўлмаса логин */
+export function contactOf(u: { phone: string | null; login: string | null }) {
+  return u.phone ? formatPhone(u.phone) : u.login ? `логин: ${u.login}` : "—";
 }
 
 const LOGIN_RE = /^[a-z][a-z0-9_.]{2,31}$/i;
@@ -189,16 +196,19 @@ export function findByIdentifier(raw: string) {
   return undefined;
 }
 
-export async function registerUser(input: { name: string; phone: string; login?: string; email?: string; password: string }) {
+export async function registerUser(input: { name: string; phone?: string; login?: string; email?: string; password: string }) {
   const name = cleanName(input.name);
-  const phone = normalizePhone(input.phone);
-  if (!phone) throw new UserError("Телефон рақами нотўғри. Масалан: 90 123 45 67");
+  const rawPhone = String(input.phone || "").trim();
   const login = cleanLogin(input.login);
+  // Телефон ёки логиндан камида биттаси керак
+  if (!rawPhone && !login) throw new UserError("Телефон рақами ёки логиндан камида биттасини киритинг");
+  const phone = rawPhone ? normalizePhone(rawPhone) : null;
+  if (rawPhone && !phone) throw new UserError("Телефон рақами нотўғри. Масалан: 90 123 45 67");
   const email = cleanEmail(input.email);
   checkPasswordStrength(input.password);
   const pass = await hashPassword(input.password);
   return tx(() => {
-    if (db().prepare("SELECT 1 FROM users WHERE phone = ?").get(phone)) {
+    if (phone && db().prepare("SELECT 1 FROM users WHERE phone = ?").get(phone)) {
       throw new UserError("Бу телефон рақами билан аккаунт аллақачон очилган. «Кириш» бўлимидан киринг.");
     }
     if (login && db().prepare("SELECT 1 FROM users WHERE login = ?").get(login)) throw new UserError("Бу логин банд, бошқасини танланг");
@@ -222,6 +232,8 @@ export async function updateProfile(id: number, input: { name: string; login?: s
   const login = cleanLogin(input.login);
   const email = cleanEmail(input.email);
   tx(() => {
+    const u = getUser(id);
+    if (!login && !u?.phone) throw new UserError("Телефон рақамингиз йўқ — логинни ўчириб бўлмайди (у билан тизимга кирасиз)");
     if (login && db().prepare("SELECT 1 FROM users WHERE login = ? AND id != ?").get(login, id)) {
       throw new UserError("Бу логин банд, бошқасини танланг");
     }

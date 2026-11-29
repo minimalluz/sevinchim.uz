@@ -252,7 +252,7 @@ export function adminResetLink(userId: number, by: By) {
 }
 
 export type UserListItem = {
-  id: number; name: string; phone: string; login: string | null; email: string | null;
+  id: number; name: string; phone: string | null; login: string | null; email: string | null;
   created_at: number; last_login: number | null; blocked: number;
   premium_from: number | null; premium_until: number | null; tg: number; is_admin: number; payments: number; paid: number;
 };
@@ -286,7 +286,7 @@ export function listUsers(q: string, filter: "all" | "premium" | "free" | "expir
   return { total, rows: rows.map((r) => ({ ...r })) };
 }
 
-export type PaymentListItem = PaymentView & { user_name: string; user_phone: string };
+export type PaymentListItem = PaymentView & { user_name: string; user_phone: string | null; user_login: string | null };
 
 export function listPayments(status: PaymentStatus | "all", page: number, per = 30) {
   const w = status === "all" ? "" : "WHERE p.status = ?";
@@ -294,11 +294,11 @@ export function listPayments(status: PaymentStatus | "all", page: number, per = 
   const total = Number((db().prepare(`SELECT count(*) n FROM payments p ${w}`).get(...args) as { n: number }).n);
   const rows = db()
     .prepare(
-      `SELECT p.*, u.name user_name, u.phone user_phone FROM payments p JOIN users u ON u.id = p.user_id ${w}
+      `SELECT p.*, u.name user_name, u.phone user_phone, u.login user_login FROM payments p JOIN users u ON u.id = p.user_id ${w}
        ORDER BY (p.status = 'pending') DESC, p.id DESC LIMIT ? OFFSET ?`,
     )
-    .all(...args, per, Math.max(0, page - 1) * per) as (PaymentRow & { user_name: string; user_phone: string })[];
-  return { total, rows: rows.map((r) => ({ ...view(r), user_name: r.user_name, user_phone: r.user_phone })) };
+    .all(...args, per, Math.max(0, page - 1) * per) as (PaymentRow & { user_name: string; user_phone: string | null; user_login: string | null })[];
+  return { total, rows: rows.map((r) => ({ ...view(r), user_name: r.user_name, user_phone: r.user_phone, user_login: r.user_login })) };
 }
 
 export function auditLog(limit = 100) {

@@ -53,15 +53,36 @@ function LoginForm({ next }: { next: string }) {
 
 function RegisterForm({ next }: { next: string }) {
   const [state, action, pending] = useActionState(registerAction, null);
+  // Телефон ёки логин билан — бири мажбурий, иккинчиси ихтиёрий
+  const [by, setBy] = useState<"phone" | "login">("phone");
+  useEffect(() => {
+    if (state?.values?.login && !state.values.phone) setBy("login");
+  }, [state]);
+  const seg = (on: boolean) => `min-h-11 flex-1 rounded-full text-sm font-semibold transition ${on ? "bg-white/12 text-ink" : "text-muted hover:text-ink"}`;
+  const phoneField = (required: boolean) => (
+    <Field label={required ? "Телефон рақами" : "Телефон рақами (ихтиёрий)"} hint={required ? "Шу рақам ва пароль билан кирасиз. SMS юборилмайди." : undefined}>
+      <input name="phone" defaultValue={state?.values?.phone} className={inputCls} required={required} type="tel" inputMode="tel" autoComplete="tel" placeholder="+998 90 123 45 67" />
+    </Field>
+  );
+  const loginField = (required: boolean) => (
+    <Field label={required ? "Логин" : "Логин (ихтиёрий)"} hint="Лотин ҳарфидан бошлансин: ҳарф, рақам, «_» ёки «.» (3–32 белги)">
+      <input name="login" defaultValue={state?.values?.login} className={inputCls} required={required} minLength={3} maxLength={32} pattern="[A-Za-z][A-Za-z0-9_.]{2,31}" autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="dilnoza_k" />
+    </Field>
+  );
   return (
     <form action={action} className="grid gap-4">
       <input type="hidden" name="next" value={next} />
       <Field label="Исм ва фамилия">
         <input name="name" defaultValue={state?.values?.name} className={inputCls} required minLength={3} maxLength={80} autoComplete="name" placeholder="Масалан: Дилноза Каримова" />
       </Field>
-      <Field label="Телефон рақами" hint="Шу рақам ва пароль билан кирасиз. SMS юборилмайди.">
-        <input name="phone" defaultValue={state?.values?.phone} className={inputCls} required type="tel" inputMode="tel" autoComplete="tel" placeholder="+998 90 123 45 67" />
-      </Field>
+      <div>
+        <p className="mb-1.5 text-sm font-semibold">Нима билан рўйхатдан ўтасиз?</p>
+        <div className="flex gap-1 rounded-full border border-white/10 p-1" role="radiogroup" aria-label="Рўйхатдан ўтиш усули">
+          <button type="button" role="radio" aria-checked={by === "phone"} className={seg(by === "phone")} onClick={() => setBy("phone")}>Телефон билан</button>
+          <button type="button" role="radio" aria-checked={by === "login"} className={seg(by === "login")} onClick={() => setBy("login")}>Логин билан</button>
+        </div>
+      </div>
+      {by === "phone" ? phoneField(true) : loginField(true)}
       <Field label="Пароль" hint="Камида 8 белги">
         <PasswordInput name="password" required minLength={8} autoComplete="new-password" />
       </Field>
@@ -69,12 +90,12 @@ function RegisterForm({ next }: { next: string }) {
         <PasswordInput name="password2" required minLength={8} autoComplete="new-password" />
       </Field>
 
-      <details className="rounded-2xl border border-white/8 px-4 py-3" open={Boolean(state?.values?.login || state?.values?.email) || undefined}>
-        <summary className="min-h-8 cursor-pointer text-sm font-semibold text-muted">Логин ва электрон почта (ихтиёрий)</summary>
+      <details className="rounded-2xl border border-white/8 px-4 py-3" open={Boolean((by === "phone" ? state?.values?.login : state?.values?.phone) || state?.values?.email) || undefined}>
+        <summary className="min-h-8 cursor-pointer text-sm font-semibold text-muted">
+          {by === "phone" ? "Логин" : "Телефон"} ва электрон почта (ихтиёрий)
+        </summary>
         <div className="mt-3 grid gap-4">
-          <Field label="Логин" hint="Лотин ҳарфлари, рақам, «_» ёки «.» — телефон ўрнига шу билан ҳам кира оласиз">
-            <input name="login" defaultValue={state?.values?.login} className={inputCls} maxLength={32} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="dilnoza_k" />
-          </Field>
+          {by === "phone" ? loginField(false) : phoneField(false)}
           <Field label="Электрон почта">
             <input name="email" defaultValue={state?.values?.email} type="email" className={inputCls} maxLength={200} autoComplete="email" placeholder="name@example.com" />
           </Field>

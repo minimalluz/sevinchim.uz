@@ -484,7 +484,7 @@ export async function handleUpdate(u: Update) {
       await send(
         chat,
         grant
-          ? `✅ <b>${esc(u.name)}</b> (${esc(users.formatPhone(u.phone))}) — энди <b>АДМИН</b>.\nУ ${SITE_URL}/admin га ўз телефони ва пароли билан киради.`
+          ? `✅ <b>${esc(u.name)}</b> (${esc(users.contactOf(u))}) — энди <b>АДМИН</b>.\nУ ${SITE_URL}/admin га ўз телефони (ёки логини) ва пароли билан киради.`
           : `✅ <b>${esc(u.name)}</b> дан админ мақоми олинди.`,
         { reply_markup: KEYBOARD },
       );

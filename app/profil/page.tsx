@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components/ui";
 import { AuthForms } from "@/components/profile/AuthForms";
 import { Cabinet } from "@/components/profile/Cabinet";
-import { currentUser, formatPhone, toPublic } from "@/lib/users";
+import { contactOf, currentUser, toPublic } from "@/lib/users";
 import { userPayments } from "@/lib/premium";
 import { botUsername } from "@/lib/telegram";
 
@@ -37,7 +37,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       <PageHeader eyebrow="Менинг профилим" title="Шахсий кабинет" />
       <Cabinet
         user={toPublic(user)}
-        phone={formatPhone(user.phone)}
+        phone={contactOf(user)}
         payments={userPayments(user.id)}
         botReady={Boolean(await botUsername())}
         restored={q.tiklandi === "1"}

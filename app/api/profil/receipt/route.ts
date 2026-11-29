@@ -1,5 +1,5 @@
 import path from "node:path";
-import { currentUser, throttle, UserError } from "@/lib/users";
+import { contactOf, currentUser, throttle, UserError } from "@/lib/users";
 import { RECEIPT_MAX, RECEIPTS_DIR, createPayment, getPayment, getPremiumSettings } from "@/lib/premium";
 
 export const dynamic = "force-dynamic";
@@ -29,7 +29,7 @@ export async function POST(req: Request) {
     void import("@/lib/telegram")
       .then((m) =>
         m.notifyNewPayment(
-          { id, amount: p.amount, userName: user.name, phone: user.phone, comment: p.comment },
+          { id, amount: p.amount, userName: user.name, phone: contactOf(user), comment: p.comment },
           p.receipt ? { file: path.join(RECEIPTS_DIR, p.receipt), type: p.receipt_type || "" } : null,
         ),
       )

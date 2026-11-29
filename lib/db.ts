@@ -78,6 +78,32 @@ const MIGRATIONS: string[] = [
   `,
   // 2: сайт фойдаланувчисига админ мақоми (админ-панелга ўз пароли билан киради)
   `ALTER TABLE users ADD COLUMN is_admin INTEGER NOT NULL DEFAULT 0;`,
+  // 3: телефон ихтиёрий (логин билан ҳам рўйхатдан ўтиш мумкин) — SQLite'да устунни
+  //    ўзгартириб бўлмайди, жадвал қайта қурилади (маълумотлар кўчирилади)
+  `
+  CREATE TABLE users_new (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    phone TEXT UNIQUE,
+    login TEXT UNIQUE COLLATE NOCASE,
+    email TEXT,
+    pass TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    last_login INTEGER,
+    blocked INTEGER NOT NULL DEFAULT 0,
+    premium_from INTEGER,
+    premium_until INTEGER,
+    expiry_notice INTEGER,
+    tg_id INTEGER UNIQUE,
+    tg_name TEXT,
+    is_admin INTEGER NOT NULL DEFAULT 0,
+    CHECK (phone IS NOT NULL OR login IS NOT NULL)
+  );
+  INSERT INTO users_new (id, name, phone, login, email, pass, created_at, last_login, blocked, premium_from, premium_until, expiry_notice, tg_id, tg_name, is_admin)
+    SELECT id, name, phone, login, email, pass, created_at, last_login, blocked, premium_from, premium_until, expiry_notice, tg_id, tg_name, is_admin FROM users;
+  DROP TABLE users;
+  ALTER TABLE users_new RENAME TO users;
+  `,
 ];
 
 function open(): DB {
@@ -87,6 +113,8 @@ function open(): DB {
   if (fresh) chmodSync(FILE, 0o600); // шахсий маълумотлар — фақат сайт жараёни ўқийди
   db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;");
   const v = Number((db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version);
+  // Жадвални қайта қуриш пайтида ташқи калитлар текширилмайди (транзакциядан ТАШҚАРИДА ўчирилади)
+  if (v < MIGRATIONS.length) db.exec("PRAGMA foreign_keys = OFF");
   for (let i = v; i < MIGRATIONS.length; i++) {
     db.exec("BEGIN");
     try {
@@ -95,8 +123,14 @@ function open(): DB {
       db.exec("COMMIT");
     } catch (e) {
       db.exec("ROLLBACK");
+      db.exec("PRAGMA foreign_keys = ON");
       throw e;
     }
+  }
+  if (v < MIGRATIONS.length) {
+    const bad = db.prepare("PRAGMA foreign_key_check").all();
+    if (bad.length) console.error("[db] foreign_key_check:", bad.slice(0, 5));
+    db.exec("PRAGMA foreign_keys = ON");
   }
   return db;
 }

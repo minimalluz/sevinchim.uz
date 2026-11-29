@@ -3,7 +3,7 @@
 import { headers } from "next/headers";
 import { adminActor, requireAdmin } from "@/lib/auth";
 import * as premium from "@/lib/premium";
-import { UserError, formatPhone, getUser, isPremium } from "@/lib/users";
+import { UserError, contactOf, formatPhone, getUser, isPremium } from "@/lib/users";
 import { SITE_URL } from "@/lib/site";
 import type { ActionResult } from "./actions";
 
@@ -38,7 +38,7 @@ export async function listUsersAction(q: string, filter: string, page: number) {
   await requireAdmin();
   const f = (FILTERS as readonly string[]).includes(filter) ? (filter as (typeof FILTERS)[number]) : "all";
   const r = premium.listUsers(String(q || "").slice(0, 60), f, Math.max(1, Math.floor(Number(page) || 1)));
-  return { total: r.total, rows: r.rows.map((u) => ({ ...u, phone: formatPhone(u.phone) })), now: Date.now() };
+  return { total: r.total, rows: r.rows.map((u) => ({ ...u, phone: formatPhone(u.phone) || "телефонсиз" })), now: Date.now() };
 }
 
 export async function userDetailAction(id: number) {
@@ -48,7 +48,7 @@ export async function userDetailAction(id: number) {
   return {
     id: u.id,
     name: u.name,
-    phone: formatPhone(u.phone),
+    phone: formatPhone(u.phone) || "—",
     login: u.login,
     email: u.email,
     createdAt: u.created_at,
@@ -105,7 +105,7 @@ export async function listPaymentsAction(status: string, page: number) {
   await requireAdmin();
   const s = (STATUSES as readonly string[]).includes(status) ? (status as (typeof STATUSES)[number]) : "all";
   const r = premium.listPayments(s, Math.max(1, Math.floor(Number(page) || 1)));
-  return { total: r.total, rows: r.rows.map((p) => ({ ...p, user_phone: formatPhone(p.user_phone) })) };
+  return { total: r.total, rows: r.rows.map((p) => ({ ...p, user_phone: contactOf({ phone: p.user_phone, login: p.user_login }) })) };
 }
 
 export async function approvePaymentAction(id: number) {
