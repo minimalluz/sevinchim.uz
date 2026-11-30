@@ -23,6 +23,31 @@ import { formatDate } from "./format";
 
 export const RECORD_MAX_SECONDS = Number(process.env.RECORD_MAX_SECONDS) || 3.5 * 3600;
 const BITRATE = process.env.RECORD_BITRATE || "128k";
+
+/**
+ * Ёзув сифати (фақат Севинч канали учун, админ-панелдан ўзгаради).
+ * Радио оқими моно — стерео ёзиш жойни икки баравар исроф қилади.
+ * kbps → соатига ҳажм: 32 → 14 МБ, 40 → 18 МБ, 48 → 22 МБ, 64 → 29 МБ, 96 → 43 МБ, 128 → 58 МБ.
+ */
+export const RECORD_QUALITIES = [32, 40, 48, 64, 96, 128] as const;
+export const DEFAULT_QUALITY = { kbps: 48, mono: true };
+
+export async function getRecordQuality() {
+  const { getSetting } = await import("./db");
+  const kbps = Number(getSetting("record_kbps"));
+  const mono = getSetting("record_mono");
+  return {
+    kbps: (RECORD_QUALITIES as readonly number[]).includes(kbps) ? kbps : DEFAULT_QUALITY.kbps,
+    mono: mono === null ? DEFAULT_QUALITY.mono : mono === "1",
+  };
+}
+
+export async function setRecordQuality(kbps: number, mono: boolean) {
+  if (!(RECORD_QUALITIES as readonly number[]).includes(kbps)) throw new Error("Сифат нотўғри");
+  const { setSetting } = await import("./db");
+  setSetting("record_kbps", String(kbps));
+  setSetting("record_mono", mono ? "1" : "0");
+}
 const MIN_FREE_BYTES = 1024 ** 3; // 1 ГБ бўш жой бўлмаса — бошламаймиз
 const RETRY_DELAY_MS = 5000;
 const STALL_MS = 8000;
@@ -43,6 +68,9 @@ type State = {
   part?: string;
   /** true — қоралама эмас, дарҳол PREMIUM саҳифасида чоп этилади */
   publish?: boolean;
+  /** Ёзув сифати (бошланганда белгиланади; йўқ бўлса — эски созлама) */
+  kbps?: number;
+  mono?: boolean;
 };
 
 type Runtime = {
@@ -169,7 +197,15 @@ class Recorder {
       "-rw_timeout", "30000000",
       "-i", s.source,
       "-t", String(Math.ceil(remaining)),
-      "-vn", "-ac", "2", "-c:a", "libmp3lame", "-b:a", BITRATE,
+      "-vn",
+      ...(s.kbps
+        ? [
+            "-ac", s.mono ? "1" : "2",
+            // Паст битрейтда частотани камайтирамиз — овоз тиниқроқ, «шилдираш» бўлмайди
+            ...(s.kbps <= 40 ? ["-ar", "22050"] : s.kbps <= 64 && s.mono ? ["-ar", "32000"] : []),
+            "-c:a", "libmp3lame", "-b:a", `${s.kbps}k`,
+          ]
+        : ["-ac", "2", "-c:a", "libmp3lame", "-b:a", BITRATE]),
       // Ҳар бир пакет дарҳол дискка: ҳажм жонли кўринади, кескин ўчишда ҳам йўқолмайди
       "-flush_packets", "1",
       "-f", "mp3", file,
@@ -302,6 +338,8 @@ class Recorder {
       parts: [],
       part: opts.part,
       publish: opts.publish,
+      // Севинч канали — админ танлаган сифат; FM 90.8 — аввалгидек
+      ...(cfg.id === "sevinchim" ? await getRecordQuality() : {}),
     };
     rt.stopping = false;
     rt.reconnects = 0;

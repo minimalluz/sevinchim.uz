@@ -11,7 +11,7 @@ import { ServerAdmin } from "./ServerAdmin";
 import { FeedbackAdmin } from "./FeedbackAdmin";
 import { adminCountsAction } from "@/app/admin/users-actions";
 import {
-  addEpisode, autoRecAction, deleteEpisode, saveAutoScheduleAction, saveProgramNamesAction, setAutoRecAction, setRetentionAction, logout, publishEpisode, recordingStatusAction, saveAnnouncements, saveSchedule,
+  addEpisode, autoRecAction, deleteEpisode, getRecordQualityAction, saveAutoScheduleAction, saveProgramNamesAction, setAutoRecAction, setRecordQualityAction, setRetentionAction, logout, publishEpisode, recordingStatusAction, saveAnnouncements, saveSchedule,
   saveStreams, startRecordingAction, stopRecordingAction, updateEpisode,
   telegramConnectAction, telegramDisconnectAction, telegramInfoAction, telegramLinkCodeAction, telegramRemoveAdminAction,
   fm90DeleteAction, fm90InfoAction, fm90SaveSettingsAction, fm90StartAction, fm90StatusAction, fm90StopAction,
@@ -310,6 +310,10 @@ function AutoRecToggle({ channel, canRecord, info, reload }: {
   useEffect(() => {
     if (info && names === null) setNames({ ...info.programNames });
   }, [info, names]);
+  const [quality, setQuality] = useState<{ kbps: number; mono: boolean } | null>(null);
+  useEffect(() => {
+    if (channel === "sevinchim") void getRecordQualityAction().then(setQuality).catch(() => undefined);
+  }, [channel]);
   const [keep, setKeep] = useState<number | null>(null);
   useEffect(() => {
     if (info && keep === null) setKeep(info.retentionDays);
@@ -435,6 +439,41 @@ function AutoRecToggle({ channel, canRecord, info, reload }: {
           </div>
         </div>
       )}
+      {channel === "sevinchim" && quality && sched && (() => {
+        // Ҳажм: kbps × 3600 / 8 = КБ/соат; сақланадиган соатлар — жадвал × сақлаш муддати
+        const mbHour = (quality.kbps * 3600) / 8 / 1024;
+        const hoursPerWeek = hoursOf(sched.ranges).length * sched.days.length;
+        const days = keep && keep > 0 ? keep : 90;
+        const gb = (mbHour * hoursPerWeek * (days / 7)) / 1024;
+        return (
+          <div className="mt-4 grid gap-3 border-t border-white/8 pt-4">
+            <div>
+              <p className="text-sm font-semibold">Ёзув сифати (жойни тежаш)</p>
+              <p className="text-xs text-muted">Ҳажмни сифат (kbps) белгилайди. Радио оқими моно — «Моно» билан шу ҳажмда овоз тиниқроқ бўлади. Янги сифат кейинги ёзувдан бошлаб ишлайди.</p>
+            </div>
+            <div className="flex flex-wrap items-end gap-3">
+              <Field label="Сифат">
+                <select className={`${input} w-auto`} value={quality.kbps} onChange={(e) => setQuality({ ...quality, kbps: Number(e.target.value) })}>
+                  {[32, 40, 48, 64, 96, 128].map((k) => (
+                    <option key={k} value={k}>
+                      {k} kbps — соатига ~{Math.round((k * 3600) / 8 / 1024)} МБ{k === 48 ? " (тавсия)" : k === 32 ? " (энг кичик)" : ""}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <label className="flex min-h-11 items-center gap-2 text-sm">
+                <input type="checkbox" className="size-5 accent-[var(--color-brand)]" checked={quality.mono} onChange={(e) => setQuality({ ...quality, mono: e.target.checked })} />
+                Моно
+              </label>
+              <button className={btnGhost} disabled={busy} onClick={() => void run(() => setRecordQualityAction(quality.kbps, quality.mono))}>Сақлаш</button>
+            </div>
+            <p className="text-xs text-muted">
+              Ҳафтасига {hoursPerWeek} соат ёзилади → {days} кунлик ёзувлар тахминан <b className="text-ink">{gb.toFixed(1)} ГБ</b> жой эгаллайди.
+              {quality.kbps <= 32 ? " Мусиқа сифати сезиларли пасаяди." : ""}
+            </p>
+          </div>
+        );
+      })()}
       {channel === "sevinchim" && keep !== null && (
         <div className="mt-4 flex flex-wrap items-end gap-3 border-t border-white/8 pt-4">
           <Field label="Эски ёзувларни ўчириш (кун, 0 — ўчирилмайди)">

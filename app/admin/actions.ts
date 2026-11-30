@@ -324,6 +324,21 @@ export async function setAutoRecAction(channel: recorder.ChannelId, enabled: boo
   }
 }
 
+export async function getRecordQualityAction() {
+  await requireAdmin();
+  return recorder.getRecordQuality();
+}
+
+export async function setRecordQualityAction(kbps: number, mono: boolean): Promise<ActionResult> {
+  try {
+    await requireAdmin();
+    await recorder.setRecordQuality(Math.round(Number(kbps)), Boolean(mono));
+    return { ok: true, message: "Сақланди — кейинги ёзувдан бошлаб шу сифатда ёзилади" };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Хатолик" };
+  }
+}
+
 /** Соатлик ёзувлар номи: { "19:00": "FM дастур", … } */
 export async function saveProgramNamesAction(names: Record<string, string>): Promise<ActionResult> {
   try {
