@@ -14,7 +14,7 @@ import {
   addEpisode, autoRecAction, deleteEpisode, getRecordQualityAction, saveAutoScheduleAction, saveProgramNamesAction, setAutoRecAction, setRecordQualityAction, setRetentionAction, logout, publishEpisode, recordingStatusAction, saveAnnouncements, saveSchedule,
   saveStreams, startRecordingAction, stopRecordingAction, updateEpisode,
   telegramConnectAction, telegramDisconnectAction, telegramInfoAction, telegramLinkCodeAction, telegramRemoveAdminAction,
-  fm90DeleteAction, fm90InfoAction, fm90ProbeAction, fm90SaveSettingsAction, fm90StartAction, fm90StatusAction, fm90StopAction,
+  fm90ApiInfoAction, fm90ApiRevokeAction, fm90ApiRotateAction, fm90DeleteAction, fm90InfoAction, fm90ProbeAction, fm90SaveSettingsAction, fm90StartAction, fm90StatusAction, fm90StopAction,
   type ActionResult, type TelegramInfo, type Fm90Info,
 } from "@/app/admin/actions";
 
@@ -1002,6 +1002,84 @@ const mb = (b: number) => (b / 1048576).toFixed(1) + " МБ";
 const gb = (b: number) => (b / 1024 ** 3).toFixed(1) + " ГБ";
 const tashkentStamp = (ms: number) => new Date(ms + 5 * 3600e3).toISOString().slice(0, 16).replace("T", " ");
 
+/** FM 90.8 ёзувларини бошқа лойиҳа HTTPS орқали олиши учун калит */
+function Fm90ApiPanel() {
+  const [info, setInfo] = useState<{ active: boolean; createdAt: number | null } | null>(null);
+  const [token, setToken] = useState<string | null>(null);
+  const [msg, setMsg] = useState<ActionResult | null>(null);
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(async () => setInfo(await fm90ApiInfoAction().catch(() => null)), []);
+  useEffect(() => void load(), [load]);
+  const site = typeof window !== "undefined" ? window.location.origin : "https://sevinchim.uz";
+  const t = token ?? "<КАЛИТ>";
+  const lines = [
+    `# 1) Рўйхат (JSON: name, size, durationSec, startedAt, url)`,
+    `curl -H "Authorization: Bearer ${t}" ${site}/api/fm90/files`,
+    ``,
+    `# 2) Битта файлни юклаб олиш (узилса -C - билан давом этади)`,
+    `curl -H "Authorization: Bearer ${t}" -C - -O ${site}/api/fm90/files/FM90_2026-12-01_07-00.mp3`,
+    ``,
+    `# 3) Юклаб олингач серверда ўчириш (ихтиёрий)`,
+    `curl -X DELETE -H "Authorization: Bearer ${t}" ${site}/api/fm90/files/FM90_2026-12-01_07-00.mp3`,
+  ].join("\n");
+
+  const run = async (fn: () => Promise<ActionResult & { token?: string }>, ask?: string) => {
+    if (ask && !confirm(ask)) return;
+    setBusy(true);
+    const r = await fn();
+    setMsg(r);
+    setToken(r.ok && r.token ? r.token : null);
+    await load();
+    setBusy(false);
+  };
+
+  if (!info) return null;
+  return (
+    <section className="rounded-[var(--radius-card)] border border-white/8 bg-surface p-5" aria-label="Бошқа лойиҳа учун API">
+      <h2 className="font-display text-lg font-bold">Бошқа лойиҳа учун: HTTPS орқали олиш</h2>
+      <p className="mt-1 text-sm text-muted">
+        Ёзувлар серверда <code className="text-ink">/var/lib/sevinchim/FM90</code> папкасида. Бу папка интернетга очиқ эмас — бошқа лойиҳа
+        файлларни фақат махфий <b className="text-ink">калит</b> билан HTTPS орқали олади. Фақат тугаган ёзувлар берилади.
+      </p>
+      <p className="mt-3 text-sm">
+        Ҳолати:{" "}
+        {info.active ? (
+          <b className="text-mint">● Калит фаол{info.createdAt ? ` (${new Date(info.createdAt + 5 * 3600e3).toISOString().slice(0, 16).replace("T", " ")} да яратилган)` : ""}</b>
+        ) : (
+          <b className="text-muted">калит йўқ — API ёпиқ</b>
+        )}
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button
+          className={btnPrimary}
+          disabled={busy}
+          onClick={() => run(fm90ApiRotateAction, info.active ? "Янги калит яратайми? Эски калит дарҳол ишламай қолади — бошқа лойиҳада ҳам янгилаш керак бўлади." : undefined)}
+        >
+          {info.active ? "Янги калит яратиш" : "Калит яратиш"}
+        </button>
+        {info.active && (
+          <button className={btnDanger} disabled={busy} onClick={() => run(fm90ApiRevokeAction, "Калитни ўчирайми? Бошқа лойиҳа файлларни ола олмай қолади.")}>
+            Калитни ўчириш
+          </button>
+        )}
+      </div>
+      {token && (
+        <div className="mt-3 rounded-2xl border border-gold/40 bg-gold/10 p-3 text-sm">
+          <p className="font-semibold text-gold">Калит (фақат ҳозир кўринади — нусхалаб, бошқа лойиҳага махфий йўл билан беринг):</p>
+          <p className="mt-1 break-all font-mono text-xs">{token}</p>
+          <button className={`${btnGhost} mt-2`} onClick={() => navigator.clipboard?.writeText(token)}>Нусхалаш</button>
+        </div>
+      )}
+      {msg && !msg.ok && <p className="mt-2 text-sm font-semibold text-live">{msg.error}</p>}
+      <details className="mt-4 text-sm">
+        <summary className="cursor-pointer font-semibold text-muted">Бошқа лойиҳа учун йўриқнома</summary>
+        <pre className="mt-2 overflow-x-auto whitespace-pre rounded-xl bg-black/40 p-3 text-[11px] leading-relaxed text-muted">{lines}</pre>
+        <button className={`${btnGhost} mt-2`} onClick={() => navigator.clipboard?.writeText(lines)}>Йўриқномани нусхалаш</button>
+      </details>
+    </section>
+  );
+}
+
 function Fm90Admin() {
   const [info, setInfo] = useState<Fm90Info | null>(null);
   const [status, setStatus] = useState<RecordingStatus | null>(null);
@@ -1117,6 +1195,8 @@ function Fm90Admin() {
         {msg && !msg.ok && msgAt === "rec" && <p className="mt-2 text-sm font-semibold text-live" role="alert">{msg.error}</p>}
         <AutoRecToggle channel="fm90" canRecord={Boolean(info.settings.streamUrl)} info={auto} reload={loadAuto} />
       </section>
+
+      <Fm90ApiPanel />
 
       <section className="rounded-[var(--radius-card)] border border-white/8 bg-surface p-5">
         <h2 className="font-display text-lg font-bold">Созламалар</h2>

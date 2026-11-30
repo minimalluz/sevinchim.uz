@@ -184,6 +184,40 @@ export async function fm90InfoAction(): Promise<Fm90Info | null> {
   }
 }
 
+/* FM 90.8 — бошқа лойиҳа учун API калити */
+export async function fm90ApiInfoAction() {
+  await requireAdmin();
+  const { hasApiToken } = await import("@/lib/fm90api");
+  const { getSetting } = await import("@/lib/db");
+  return { active: hasApiToken(), createdAt: Number(getSetting("fm90_api_token_at")) || null };
+}
+
+export async function fm90ApiRotateAction(): Promise<ActionResult & { token?: string }> {
+  try {
+    await requireAdmin();
+    const { rotateApiToken } = await import("@/lib/fm90api");
+    const h = await headers();
+    const { adminActor } = await import("@/lib/auth");
+    const token = rotateApiToken({ ip: h.get("x-forwarded-for")?.split(",")[0].trim() || "local", actor: await adminActor() });
+    return { ok: true, token, message: "Янги калит яратилди — эскиси бекор бўлди" };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Хатолик" };
+  }
+}
+
+export async function fm90ApiRevokeAction(): Promise<ActionResult> {
+  try {
+    await requireAdmin();
+    const { revokeApiToken } = await import("@/lib/fm90api");
+    const h = await headers();
+    const { adminActor } = await import("@/lib/auth");
+    revokeApiToken({ ip: h.get("x-forwarded-for")?.split(",")[0].trim() || "local", actor: await adminActor() });
+    return { ok: true, message: "Калит ўчирилди — API ёпилди" };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Хатолик" };
+  }
+}
+
 /** FM 90.8 оқими моно ёки стерео — ҳозир текшириш */
 export async function fm90ProbeAction(): Promise<ActionResult & { channels?: number | null }> {
   try {
