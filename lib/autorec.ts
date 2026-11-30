@@ -69,6 +69,7 @@ type State = {
 
 export const DEFAULT_RETENTION = 90;
 const DEFAULT_NAMES: Record<string, string> = {
+  "13:00": "Салом Мактуб",
   "19:00": "FM дастур",
   "20:00": "Бахти Қўнғироқ",
   "21:00": "Салом Мактуб",
@@ -92,6 +93,14 @@ function normSchedule(raw: unknown, def: AutoSchedule): AutoSchedule {
 /** Жадвалда дастур номи бўлмаса — шу ном билан сақланади */
 const EVENING_TITLE = "Эфир ёзуви";
 
+/** Соат номлари: v4 — кечки соатлар, v5 — 13:00 ҳам «Салом Мактуб» (админ бошқа ном қўйган бўлса, тегилмайди) */
+function programNamesOf(raw: Partial<State>): Record<string, string> {
+  const v = raw.v ?? 1;
+  const names = v < 4 ? { ...DEFAULT_NAMES, ...raw.programNames } : { ...raw.programNames };
+  if (v < 5 && !names["13:00"]?.trim()) names["13:00"] = DEFAULT_NAMES["13:00"];
+  return names;
+}
+
 async function load(): Promise<State> {
   let raw: Partial<State> & { enabled?: boolean } = {};
   try {
@@ -101,7 +110,7 @@ async function load(): Promise<State> {
   // v2: Севинч каналини ҳар кунги кечки ёзишга ўтказиш (бир марта ёқилади)
   if ((raw.v ?? 1) < 2) sevinchim.enabled = true;
   return {
-    v: 4,
+    v: 5,
     sevinchim,
     fm90: raw.fm90 ?? { enabled: true },
     fm90Schedule: normSchedule(raw.fm90Schedule, DEFAULT_FM90),
@@ -109,7 +118,7 @@ async function load(): Promise<State> {
     sevinchimSchedule: (raw.v ?? 1) < 3 ? DEFAULT_EVENING : normSchedule(raw.sevinchimSchedule, DEFAULT_EVENING),
     retentionDays: Number.isInteger(raw.retentionDays) ? raw.retentionDays! : DEFAULT_RETENTION,
     // v4: кечки соатларнинг номлари
-    programNames: (raw.v ?? 1) < 4 ? { ...DEFAULT_NAMES, ...raw.programNames } : { ...raw.programNames },
+    programNames: programNamesOf(raw),
   };
 }
 
