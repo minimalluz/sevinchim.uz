@@ -167,15 +167,37 @@ export type Fm90Info = {
   settings: fm90.Fm90Settings;
   files: fm90.Fm90File[];
   disk: { free: number; total: number };
+  /** Оқимдаги каналлар (1 — моно, 2 — стерео; null — ҳали текширилмаган) */
+  channels: number | null;
+  kbps: number;
 };
 
 export async function fm90InfoAction(): Promise<Fm90Info | null> {
   try {
     await requireAdmin();
     const [settings, files, disk] = await Promise.all([fm90.getFm90Settings(), fm90.listFm90(), fm90.diskFree()]);
-    return { settings, files, disk };
+    const { getSetting } = await import("@/lib/db");
+    const ch = Number(getSetting("fm90_channels")) || null;
+    return { settings, files, disk, channels: ch, kbps: recorder.FM90_KBPS };
   } catch {
     return null;
+  }
+}
+
+/** FM 90.8 оқими моно ёки стерео — ҳозир текшириш */
+export async function fm90ProbeAction(): Promise<ActionResult & { channels?: number | null }> {
+  try {
+    await requireAdmin();
+    const st = await fm90.getFm90Settings();
+    if (!st.streamUrl) throw new Error("Аввал оқим манзилини киритинг");
+    const n = await recorder.probeChannels(st.streamUrl);
+    if (!n) throw new Error("Оқимга уланиб бўлмади — манзилни текширинг");
+    const { setSetting } = await import("@/lib/db");
+    setSetting("fm90_channels", String(n));
+    setSetting("fm90_channels_at", String(Date.now()));
+    return { ok: true, channels: n, message: n === 1 ? "Оқим МОНО — 48 kbps моно ёзилади" : `Оқим СТЕРЕО (${n} канал) — 48 kbps стерео ёзилади` };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Хатолик" };
   }
 }
 

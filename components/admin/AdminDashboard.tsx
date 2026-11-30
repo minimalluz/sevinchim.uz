@@ -14,7 +14,7 @@ import {
   addEpisode, autoRecAction, deleteEpisode, getRecordQualityAction, saveAutoScheduleAction, saveProgramNamesAction, setAutoRecAction, setRecordQualityAction, setRetentionAction, logout, publishEpisode, recordingStatusAction, saveAnnouncements, saveSchedule,
   saveStreams, startRecordingAction, stopRecordingAction, updateEpisode,
   telegramConnectAction, telegramDisconnectAction, telegramInfoAction, telegramLinkCodeAction, telegramRemoveAdminAction,
-  fm90DeleteAction, fm90InfoAction, fm90SaveSettingsAction, fm90StartAction, fm90StatusAction, fm90StopAction,
+  fm90DeleteAction, fm90InfoAction, fm90ProbeAction, fm90SaveSettingsAction, fm90StartAction, fm90StatusAction, fm90StopAction,
   type ActionResult, type TelegramInfo, type Fm90Info,
 } from "@/app/admin/actions";
 
@@ -1130,6 +1130,19 @@ function Fm90Admin() {
           <button className={btnPrimary} disabled={busy} onClick={() => act(() => fm90SaveSettingsAction(url, maxMin), "settings")}>Сақлаш</button>
         </div>
         <p className="mt-2 text-xs text-muted">Тўхтатиш эсдан чиқса, ёзув шу вақтдан кейин ўзи тўхтайди.</p>
+        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl bg-bg/50 p-3 text-sm">
+          <span>
+            Ёзув сифати: <b>{info.kbps} kbps</b>,{" "}
+            <b>{info.channels === 1 ? "моно" : info.channels ? "стерео" : "оқимга қараб"}</b>
+            <span className="block text-xs text-muted">
+              {info.channels ? `Оқим ${info.channels === 1 ? "МОНО" : "СТЕРЕО"}.` : "Оқим ҳали текширилмаган."} Ҳар бир ёзув бошланганда сервер оқимни ўзи текширади:
+              моно бўлса моно, стерео бўлса стерео ёзилади. Соатига ~{Math.round((info.kbps * 3600) / 8 / 1024)} МБ.
+            </span>
+          </span>
+          <button className={btnGhost} disabled={busy || !info.settings.streamUrl} onClick={() => act(fm90ProbeAction, "settings")}>
+            Оқимни текшириш
+          </button>
+        </div>
         {msg && msgAt === "settings" && (
           <p className={`mt-2 text-sm font-semibold ${msg.ok ? "text-mint" : "text-live"}`} role="status">{msg.ok ? `✓ ${msg.message}` : msg.error}</p>
         )}

@@ -42,6 +42,43 @@ export async function getRecordQuality() {
   };
 }
 
+/**
+ * Оқимда нечта овоз канали бор (1 — моно, 2 — стерео). ffprobe орқали,
+ * 20 сониядан кўп кутмайди; аниқлаб бўлмаса — null.
+ */
+export async function probeChannels(url: string): Promise<number | null> {
+  const r = await new Promise<{ code: number | null; out: string }>((resolve) => {
+    const p = spawn("ffprobe", ["-v", "error", "-rw_timeout", "15000000", "-select_streams", "a:0", "-show_entries", "stream=channels", "-of", "csv=p=0", url], {
+      stdio: ["ignore", "pipe", "ignore"],
+    });
+    let out = "";
+    const kill = setTimeout(() => p.kill("SIGKILL"), 20000);
+    p.stdout.on("data", (d) => (out += d));
+    p.on("error", () => resolve({ code: -1, out: "" }));
+    p.on("close", (code) => {
+      clearTimeout(kill);
+      resolve({ code, out });
+    });
+  });
+  const n = parseInt(r.out.trim().split(/\s+/)[0], 10);
+  return n >= 1 && n <= 8 ? n : null;
+}
+
+/** FM 90.8: сифат 48 kbps, каналлар — оқимнинг ўзига қараб (моно оқим моно ёзилади) */
+export const FM90_KBPS = 48;
+
+async function fm90Quality(url: string) {
+  const { getSetting, setSetting } = await import("./db");
+  const channels = await probeChannels(url);
+  if (channels) {
+    setSetting("fm90_channels", String(channels));
+    setSetting("fm90_channels_at", String(Date.now()));
+  }
+  // Аниқланмаса — охирги маълум қиймат, у ҳам бўлмаса стерео (хавфсиз)
+  const known = channels ?? (Number(getSetting("fm90_channels")) || 2);
+  return { kbps: FM90_KBPS, mono: known === 1 };
+}
+
 export async function setRecordQuality(kbps: number, mono: boolean) {
   if (!(RECORD_QUALITIES as readonly number[]).includes(kbps)) throw new Error("Сифат нотўғри");
   const { setSetting } = await import("./db");
@@ -339,7 +376,7 @@ class Recorder {
       part: opts.part,
       publish: opts.publish,
       // Севинч канали — админ танлаган сифат; FM 90.8 — аввалгидек
-      ...(cfg.id === "sevinchim" ? await getRecordQuality() : {}),
+      ...(cfg.id === "sevinchim" ? await getRecordQuality() : await fm90Quality(src.url)),
     };
     rt.stopping = false;
     rt.reconnects = 0;
